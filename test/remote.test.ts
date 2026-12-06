@@ -80,6 +80,17 @@ describe("remote runtime", () => {
     expect(plan.unchanged).toEqual([]);
   });
 
+  it("treats a reported content-type mismatch as updated and a matching or unreported type as unchanged", () => {
+    const local = (p: string) => ({ path: p, content: "same", content_type: "text/markdown" });
+    const plan = computePushPlan([local(".reffy/a.md"), local(".reffy/b.md"), local(".reffy/c.md")], [
+      { path: ".reffy/a.md", content: "same", content_type: "text/plain" },
+      { path: ".reffy/b.md", content: "same", content_type: "text/markdown" },
+      { path: ".reffy/c.md", content: "same" },
+    ]);
+    expect(plan.updated).toEqual([".reffy/a.md"]);
+    expect(plan.unchanged).toEqual([".reffy/b.md", ".reffy/c.md"]);
+  });
+
   it("trips the mass-deletion guard only above the threshold share of remote documents", () => {
     const base = { added: [], updated: [], unchanged: [], verified_archive_moves: [] };
     const remoteOnly = (n: number) => Array.from({ length: n }, (_, i) => `.reffy/${String(i)}.md`);
@@ -507,6 +518,34 @@ describe("manager + workspace backend clients", () => {
       "https://paseo.example/pods/pod-ws/actors/actor-ws/workspace/projects/proj-1/import",
     );
     expect(seenAuth).toEqual(["Bearer test-token"]);
+  });
+
+  it("workspace backend deleteProjectDocument deletes one path, treats 404 as already gone, and surfaces other errors", async () => {
+    const seen: Array<{ method: string; url: string }> = [];
+    const statuses: Record<string, number> = { "gone.md": 404, "locked.md": 409 };
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = makeFakeFetch((url, init) => {
+      seen.push({ method: init?.method ?? "GET", url });
+      const name = new URL(url).searchParams.get("path")?.split("/").pop() ?? "";
+      const status = statuses[name] ?? 200;
+      return { status, body: status === 409 ? { error: "lock_required" } : "" };
+    });
+    const client = new PaseoWorkspaceBackendClient(
+      "https://paseo.example",
+      { pod_name: "pod-ws", actor_id: "actor-ws" },
+      "test-token",
+    );
+    try {
+      await expect(client.deleteProjectDocument("proj-1", ".reffy/artifacts/stale.md")).resolves.toBe("deleted");
+      await expect(client.deleteProjectDocument("proj-1", ".reffy/artifacts/gone.md")).resolves.toBe("not_found");
+      await expect(client.deleteProjectDocument("proj-1", ".reffy/artifacts/locked.md")).rejects.toThrow(/409.*lock_required/);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+    expect(seen[0]).toEqual({
+      method: "DELETE",
+      url: "https://paseo.example/pods/pod-ws/actors/actor-ws/workspace/projects/proj-1/documents?path=.reffy%2Fartifacts%2Fstale.md",
+    });
   });
 
   it("workspace backend client constructor refuses an empty token", () => {

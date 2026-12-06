@@ -1859,9 +1859,14 @@ describe("remote push safety", () => {
   const MANAGER = "/pods/pod-mgr/actors/actor-mgr";
   const BACKEND = "/pods/pod-ws/actors/actor-ws/workspace";
 
+  /**
+   * Stateful fake: imports add or overwrite remote documents and deletes remove them.
+   * `deleteStatus` maps a remote path to the status its DELETE returns instead of 204.
+   */
   async function startFakeBackend(
     remotePaths: string[],
     remoteContent = new Map<string, string>(),
+    deleteStatus = new Map<string, number>(),
   ): Promise<{ endpoint: string; seen: SeenRequest[]; close: () => Promise<void> }> {
     const seen: SeenRequest[] = [];
     const server = createServer((req, res) => {
@@ -1870,7 +1875,7 @@ describe("remote push safety", () => {
       req.on("data", (chunk: Buffer) => (raw += chunk.toString()));
       req.on("end", () => {
         const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : undefined;
-        seen.push({ method: req.method ?? "GET", path: url.pathname, body });
+        seen.push({ method: req.method ?? "GET", path: url.pathname + url.search, body });
         const send = (status: number, payload: unknown) => {
           res.writeHead(status, { "Content-Type": "application/json" });
           res.end(JSON.stringify(payload));
@@ -1879,10 +1884,27 @@ describe("remote push safety", () => {
           return send(200, { documents: remotePaths.map((p) => ({ path: p, content: remoteContent.get(p) ?? `remote ${p}` })) });
         }
         if (req.method === "POST" && /\/projects\/[^/]+\/import$/.test(url.pathname)) {
-          const documents = (body?.documents ?? []) as Array<{ path: string }>;
-          const local = new Set(documents.map((d) => d.path));
-          const deleted = body?.replace_missing ? remotePaths.filter((p) => !local.has(p)).length : 0;
-          return send(200, { imported: documents.length, created: 0, updated: documents.length, deleted });
+          const documents = (body?.documents ?? []) as Array<{ path: string; content: string }>;
+          let created = 0;
+          for (const document of documents) {
+            if (!remotePaths.includes(document.path)) {
+              remotePaths.push(document.path);
+              created += 1;
+            }
+            remoteContent.set(document.path, document.content);
+          }
+          return send(200, { imported: documents.length, created, updated: documents.length - created, deleted: 0 });
+        }
+        if (req.method === "DELETE" && /\/projects\/[^/]+\/documents$/.test(url.pathname)) {
+          const target = url.searchParams.get("path") ?? "";
+          const status = deleteStatus.get(target);
+          if (status !== undefined) return send(status, { error: status === 409 ? "lock_required" : "failed" });
+          const index = remotePaths.indexOf(target);
+          if (index === -1) return send(404, { error: "not found" });
+          remotePaths.splice(index, 1);
+          remoteContent.delete(target);
+          res.writeHead(204);
+          return res.end();
         }
         if (req.method === "POST" && url.pathname.startsWith(`${MANAGER}/workspaces/`)) return send(200, { ok: true });
         if (req.method === "GET" && url.pathname === `${MANAGER}/workspaces/ws-test`) {
@@ -1936,6 +1958,10 @@ describe("remote push safety", () => {
 
   const mutating = (seen: SeenRequest[]) => seen.filter((req) => req.method !== "GET");
   const importRequest = (seen: SeenRequest[]) => seen.find((req) => req.path.endsWith("/import"));
+  const importedPaths = (seen: SeenRequest[]) =>
+    ((importRequest(seen)?.body?.documents ?? []) as Array<{ path: string }>).map((d) => d.path);
+  const deletedRequests = (seen: SeenRequest[]) =>
+    seen.filter((req) => req.method === "DELETE").map((req) => new URL(req.path, "http://fake").searchParams.get("path"));
 
   it("keeps remote-only documents by default and lists them", async () => {
     const remote = ["/placeholder"];
@@ -2022,12 +2048,12 @@ describe("remote push safety", () => {
         deleted: 7,
         plan: { deleted: activePaths, verified_archive_moves: activePaths, guard_deletion_count: 0 },
       });
-      expect(importRequest(paseo.seen)?.body).toMatchObject({
-        replace_missing: true,
-        documents: expect.arrayContaining(archivedPaths.map((archivePath) => expect.objectContaining({
-          path: archivePath, content: remoteContent.get(archivePath),
-        }))),
-      });
+      expect(importRequest(paseo.seen)?.body?.replace_missing).toBe(false);
+      for (const archivePath of archivedPaths) {
+        expect(importedPaths(paseo.seen).includes(archivePath)).toBe(!published);
+      }
+      expect(deletedRequests(paseo.seen)).toEqual(activePaths);
+      expect(remote).toEqual(expect.arrayContaining(archivedPaths));
     } finally {
       await paseo.close();
     }
@@ -2064,7 +2090,8 @@ describe("remote push safety", () => {
       remote.push(...repo.localPaths, ".reffy/artifacts/a.md");
       const result = await runCli(["remote", "push", "--prune", "--force", "--repo", repo.repoRoot, "--output", "text"]);
       expect(result.code).toBe(0);
-      expect(importRequest(paseo.seen)?.body?.replace_missing).toBe(true);
+      expect(importRequest(paseo.seen)?.body?.replace_missing).toBe(false);
+      expect(deletedRequests(paseo.seen)).toEqual([".reffy/artifacts/a.md"]);
       expect(result.stdout).toContain("overridden with --force");
       expect(result.stdout).toContain("Deleted:\n- .reffy/artifacts/a.md");
     } finally {
@@ -2084,6 +2111,101 @@ describe("remote push safety", () => {
       expect(parsed.mass_deletion_guard).toBe("pass");
       expect(parsed.deleted).toBe(1);
       expect(parsed.plan.deleted).toEqual([".reffy/artifacts/stale.md"]);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("sends only added and updated documents and reports the unchanged count", async () => {
+    const remote: string[] = [];
+    const remoteContent = new Map<string, string>();
+    const paseo = await startFakeBackend(remote, remoteContent);
+    try {
+      const repo = await setupLinkedRepo(paseo.endpoint, 3);
+      remote.push(repo.localPaths[0], repo.localPaths[1]);
+      remoteContent.set(repo.localPaths[0], "local 0");
+      const result = await runCli(["remote", "push", "--repo", repo.repoRoot, "--output", "json"]);
+      expect(result.code).toBe(0);
+      const parsed = JSON.parse(result.stdout) as { unchanged: number; imported: number; up_to_date: boolean };
+      const sent = importedPaths(paseo.seen);
+      expect(sent).not.toContain(repo.localPaths[0]);
+      expect(sent).toEqual(expect.arrayContaining([repo.localPaths[1], repo.localPaths[2]]));
+      expect(parsed.unchanged).toBe(1);
+      expect(parsed.imported).toBe(sent.length);
+      expect(parsed.up_to_date).toBe(false);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("makes no mutating request and keeps last_imported_at when the remote already matches", async () => {
+    const paseo = await startFakeBackend([]);
+    try {
+      const repo = await setupLinkedRepo(paseo.endpoint, 2);
+      const first = await runCli(["remote", "push", "--repo", repo.repoRoot, "--output", "json"]);
+      expect(first.code).toBe(0);
+      const configPath = path.join(repo.refsDir, "state", "remote.json");
+      const configAfterFirst = await readFile(configPath, "utf8");
+      paseo.seen.length = 0;
+
+      const second = await runCli(["remote", "push", "--prune", "--repo", repo.repoRoot, "--output", "text"]);
+      expect(second.code).toBe(0);
+      expect(second.stdout).toContain("remote already matches the local tree");
+      expect(second.stdout).toContain("Project registration: skipped");
+      expect(mutating(paseo.seen)).toEqual([]);
+      expect(await readFile(configPath, "utf8")).toBe(configAfterFirst);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("reports deleted and remaining paths when a prune delete fails, and a rerun finishes without resending", async () => {
+    const remote: string[] = [];
+    const deleteStatus = new Map<string, number>([[".reffy/artifacts/b.md", 500]]);
+    const paseo = await startFakeBackend(remote, new Map(), deleteStatus);
+    try {
+      const repo = await setupLinkedRepo(paseo.endpoint, 1);
+      remote.push(...repo.localPaths, ".reffy/artifacts/a.md", ".reffy/artifacts/b.md", ".reffy/artifacts/c.md");
+      const configPath = path.join(repo.refsDir, "state", "remote.json");
+      const configBefore = await readFile(configPath, "utf8");
+      const args = ["remote", "push", "--prune", "--force", "--repo", repo.repoRoot, "--output", "json"];
+
+      const failed = await runCli(args);
+      expect(failed.code).toBe(1);
+      const error = (JSON.parse(failed.stdout) as { error: string }).error;
+      expect(error).toContain("failed to delete .reffy/artifacts/b.md");
+      expect(error).toContain("Deleted:\n- .reffy/artifacts/a.md");
+      expect(error).toContain("Still on the remote:\n- .reffy/artifacts/b.md\n- .reffy/artifacts/c.md");
+      expect(await readFile(configPath, "utf8")).toBe(configBefore);
+
+      deleteStatus.clear();
+      paseo.seen.length = 0;
+      const rerun = await runCli(args);
+      expect(rerun.code).toBe(0);
+      expect(importRequest(paseo.seen)).toBeUndefined();
+      expect(deletedRequests(paseo.seen)).toEqual([".reffy/artifacts/b.md", ".reffy/artifacts/c.md"]);
+      expect((JSON.parse(rerun.stdout) as { deleted: number }).deleted).toBe(2);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("fails a prune on a locked remote-only path and counts an already-gone path as deleted", async () => {
+    const remote: string[] = [];
+    const deleteStatus = new Map<string, number>([
+      [".reffy/artifacts/gone.md", 404],
+      [".reffy/artifacts/locked.md", 409],
+    ]);
+    const paseo = await startFakeBackend(remote, new Map(), deleteStatus);
+    try {
+      const repo = await setupLinkedRepo(paseo.endpoint, 1);
+      remote.push(...repo.localPaths, ".reffy/artifacts/gone.md", ".reffy/artifacts/locked.md");
+      const result = await runCli(["remote", "push", "--prune", "--force", "--repo", repo.repoRoot, "--output", "json"]);
+      expect(result.code).toBe(1);
+      const error = (JSON.parse(result.stdout) as { error: string }).error;
+      expect(error).toContain("Deleted:\n- .reffy/artifacts/gone.md");
+      expect(error).toContain("lock_required");
+      expect(error).toContain("Still on the remote:\n- .reffy/artifacts/locked.md");
     } finally {
       await paseo.close();
     }

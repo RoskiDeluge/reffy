@@ -1853,16 +1853,45 @@ async function main(): Promise<number> {
         if (recovered && context.savedConfig) {
           await upsertWorkspaceTarget(parsed.repoRoot, context.savedConfig, context.workspaceId, resolvedTarget.workspace_backend);
         }
-        const registration = await managerClient.registerProject(context.workspaceId, context.projectId);
+        const changedPaths = new Set([...plan.added, ...plan.updated]);
+        const uploads = documents.filter((document) => changedPaths.has(document.path));
+        const deletions = parsed.prune ? plan.remote_only : [];
+        const upToDate = uploads.length === 0 && deletions.length === 0;
 
-        let importResult;
-        try {
-          importResult = validateImportResult(
-            await backendClient.importProject(context.projectId, documents, parsed.prune),
-          );
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          throw new Error(`Remote push failed using ${linkageLabel}: ${message}`, { cause: error });
+        let projectRegistration = "skipped";
+        let importResult = { imported: 0, created: 0, updated: 0, deleted: 0 };
+        const deletedPaths: string[] = [];
+        if (!upToDate) {
+          const registration = await managerClient.registerProject(context.workspaceId, context.projectId);
+          projectRegistration = registration.alreadyRegistered ? "already_registered" : "registered";
+          if (uploads.length > 0) {
+            try {
+              importResult = validateImportResult(
+                await backendClient.importProject(context.projectId, uploads, false),
+              );
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              throw new Error(`Remote push failed using ${linkageLabel}: ${message}`, { cause: error });
+            }
+          }
+          for (const [index, remotePath] of deletions.entries()) {
+            try {
+              await backendClient.deleteProjectDocument(context.projectId, remotePath);
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              throw new Error(
+                [
+                  `Remote push imported ${String(uploads.length)} document(s) but failed to delete ${remotePath} using ${linkageLabel}: ${message}`,
+                  ...(deletedPaths.length > 0 ? ["Deleted:", ...deletedPaths.map((p) => `- ${p}`)] : []),
+                  "Still on the remote:",
+                  ...deletions.slice(index).map((p) => `- ${p}`),
+                  "Re-run the same push to delete the remaining paths.",
+                ].join("\n"),
+                { cause: error },
+              );
+            }
+            deletedPaths.push(remotePath);
+          }
         }
         let workspace;
         try {
@@ -1872,10 +1901,13 @@ async function main(): Promise<number> {
           throw new Error(`Remote push could not verify remote state using ${linkageLabel}: ${message}`, { cause: error });
         }
         assertWorkspaceSummaryIdentity(workspace, context.workspaceId);
-        const importedAt = new Date().toISOString();
-        await updateRemoteConfigMetadata(parsed.repoRoot, context.workspaceId, {
-          last_imported_at: importedAt,
-        });
+        let importedAt = resolvedTarget.last_imported_at ?? null;
+        if (!upToDate) {
+          importedAt = new Date().toISOString();
+          await updateRemoteConfigMetadata(parsed.repoRoot, context.workspaceId, {
+            last_imported_at: importedAt,
+          });
+        }
         const summary = extractWorkspaceSummaryIdentity(workspace);
         const payload = {
           status: "ok",
@@ -1884,19 +1916,21 @@ async function main(): Promise<number> {
           dry_run: false,
           mode,
           mass_deletion_guard: guard,
+          up_to_date: upToDate,
           endpoint: resolvedTarget.endpoint,
           workspace_id: context.workspaceId,
           project_id: context.projectId,
           manager: resolvedTarget.manager,
           workspace_backend: resolvedTarget.workspace_backend,
           recovered_workspace_backend: recovered,
-          project_registration: registration.alreadyRegistered ? "already_registered" : "registered",
+          project_registration: projectRegistration,
           local_document_count: documents.length,
           imported: importResult.imported,
           created: importResult.created,
           updated: importResult.updated,
-          deleted: importResult.deleted,
-          replace_missing: parsed.prune,
+          unchanged: plan.unchanged.length,
+          deleted: deletedPaths.length,
+          replace_missing: false,
           plan: planPayload,
           last_imported_at: importedAt,
           remote_document_count: summary.document_count,
@@ -1905,7 +1939,7 @@ async function main(): Promise<number> {
         if (output === "json") {
           printResult(output, payload);
         } else {
-          console.log("Remote push complete");
+          console.log(upToDate ? "Remote push complete: remote already matches the local tree" : "Remote push complete");
           console.log(`Endpoint: ${payload.endpoint}`);
           console.log(`Workspace id: ${payload.workspace_id}`);
           console.log(`Project id: ${payload.project_id}`);
@@ -1925,9 +1959,10 @@ async function main(): Promise<number> {
           console.log(`Imported: ${String(payload.imported)}`);
           console.log(`Created: ${String(payload.created)}`);
           console.log(`Updated: ${String(payload.updated)}`);
+          console.log(`Unchanged (not sent): ${String(payload.unchanged)}`);
           console.log(`Deleted: ${String(payload.deleted)}`);
           console.log(`Remote document count: ${String(payload.remote_document_count ?? "unknown")}`);
-          console.log(`Last imported at: ${payload.last_imported_at}`);
+          console.log(`Last imported at: ${String(payload.last_imported_at ?? "never")}`);
         }
         return 0;
       }

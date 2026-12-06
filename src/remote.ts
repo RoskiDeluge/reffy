@@ -658,6 +658,20 @@ export class PaseoWorkspaceBackendClient {
     );
   }
 
+  /** Delete one source document. Resolves "not_found" when the path is already gone. */
+  async deleteProjectDocument(projectId: string, documentPath: string): Promise<"deleted" | "not_found"> {
+    try {
+      await http(
+        `${this.base()}/projects/${encodeURIComponent(projectId)}/documents?path=${encodeURIComponent(documentPath)}`,
+        { method: "DELETE", token: this.token },
+      );
+      return "deleted";
+    } catch (error) {
+      if (error instanceof RemoteHttpError && error.status === 404) return "not_found";
+      throw error;
+    }
+  }
+
   async listProjectDocuments(
     projectId: string,
     options: { prefix?: string } = {},
@@ -993,17 +1007,20 @@ function activePathForArchive(archivePath: string): string | undefined {
 }
 
 /**
- * Classify each path relative to the selected remote project. A remote document without
- * string content is treated as updated, since equality cannot be confirmed.
+ * Classify each path relative to the selected remote project. A path is unchanged only when the
+ * remote content is identical and the remote content type, when reported, matches the local one.
+ * A remote document without string content is treated as updated, since equality cannot be confirmed.
  */
 export function computePushPlan(
   local: RemoteDocument[],
   remote: ProjectDocumentListResponse["documents"],
 ): PushPlan {
   const remoteByPath = new Map<string, string | undefined>();
+  const remoteContentTypes = new Map<string, string>();
   for (const document of remote ?? []) {
     if (typeof document.path !== "string" || !document.path) continue;
     remoteByPath.set(document.path, typeof document.content === "string" ? document.content : undefined);
+    if (typeof document.content_type === "string") remoteContentTypes.set(document.path, document.content_type);
   }
 
   const plan: PushPlan = {
@@ -1024,7 +1041,10 @@ export function computePushPlan(
     }
     if (!remoteByPath.has(document.path)) {
       plan.added.push(document.path);
-    } else if (remoteByPath.get(document.path) === document.content) {
+    } else if (
+      remoteByPath.get(document.path) === document.content
+      && (remoteContentTypes.get(document.path) ?? document.content_type) === document.content_type
+    ) {
       plan.unchanged.push(document.path);
     } else {
       plan.updated.push(document.path);
