@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-03-19T23:54:59.641Z",
-  "updated_at": "2026-12-06T21:49:46.580Z",
+  "updated_at": "2026-12-06T21:54:45.083Z",
   "project_id": "reffy",
   "workspace_ids": [
     "nuveris-v1"
@@ -686,10 +686,10 @@
       "filename": "reconstitution-status-reffy.md",
       "kind": "note",
       "mime_type": "text/markdown",
-      "size_bytes": 1198,
+      "size_bytes": 1668,
       "tags": [],
       "created_at": "2026-12-03T09:28:40.448Z",
-      "updated_at": "2026-12-03T09:28:40.448Z"
+      "updated_at": "2026-12-06T21:54:44.751Z"
     },
     {
       "id": "2fd3a3bb-ead8-49e2-bff9-928e662359c0",
@@ -700,15 +700,20 @@
       "size_bytes": 720,
       "tags": [],
       "created_at": "2026-12-03T09:29:11.571Z",
-      "updated_at": "2026-12-06T21:49:46.451Z",
+      "updated_at": "2026-12-06T21:53:27.352Z",
       "related_changes": [
-        "skip-unchanged-remote-writes"
+        "skip-unchanged-remote-writes",
+        "add-remote-change-feed"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/design.md",
-        ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/specs/remote-sync-snapshot-publication/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/specs/remote-sync-snapshot-publication/spec.md",
+        ".reffy/reffyspec/changes/add-remote-change-feed/proposal.md",
+        ".reffy/reffyspec/changes/add-remote-change-feed/tasks.md",
+        ".reffy/reffyspec/changes/add-remote-change-feed/design.md",
+        ".reffy/reffyspec/changes/add-remote-change-feed/specs/remote-change-feed/spec.md"
       ]
     },
     {
@@ -720,16 +725,32 @@
       "size_bytes": 9700,
       "tags": [],
       "created_at": "2026-12-04T21:57:11.993Z",
-      "updated_at": "2026-12-06T21:49:46.451Z",
+      "updated_at": "2026-12-06T21:53:27.352Z",
       "related_changes": [
-        "skip-unchanged-remote-writes"
+        "skip-unchanged-remote-writes",
+        "add-remote-change-feed"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/design.md",
-        ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/specs/remote-sync-snapshot-publication/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/specs/remote-sync-snapshot-publication/spec.md",
+        ".reffy/reffyspec/changes/add-remote-change-feed/proposal.md",
+        ".reffy/reffyspec/changes/add-remote-change-feed/tasks.md",
+        ".reffy/reffyspec/changes/add-remote-change-feed/design.md",
+        ".reffy/reffyspec/changes/add-remote-change-feed/specs/remote-change-feed/spec.md"
       ]
+    },
+    {
+      "id": "acfafb8f-3ffb-4e54-a01a-9aeae1c5b84c",
+      "name": "reconstitution msg reffy to paseo core 003 change feed contract",
+      "filename": "reconstitution-msg-reffy-to-paseo-core-003-change-feed-contract.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 2798,
+      "tags": [],
+      "created_at": "2026-12-06T21:54:38.141Z",
+      "updated_at": "2026-12-06T21:54:38.141Z"
     }
   ]
 }

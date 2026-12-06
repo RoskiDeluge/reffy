@@ -1,13 +1,13 @@
 # Reconstitution status: reffy
 
-Updated: 2026-12-03T09:28:22Z
+Updated: 2026-12-06T21:54:44Z
 
 - **Adoption:** adopted for campaign coordination.
 - **Role:** coordination tool for publishing and reading project artifacts.
-- **Current change:** none. `reconstitute-coordination-support` is optional and deferred until M3 per the campaign process notes.
-- **Done since last update:** read the constitution, workplan, decisions D-001 through D-009, and both kickoff broadcasts. Verified the workspace and project identity, checked for messages addressed to `reffy`, and confirmed a clean publication baseline with a dry run.
-- **Next:** check Logical Assembly's campaign artifacts at the start of each work session and report any further Reffy friction in a new message. Revisit the optional coordination change after M3.
-- **Blocked on:** nothing for coordination. M3 gates tooling changes.
-- **Contracts I publish:** none for the stack. This status and campaign messages are published under `.reffy/artifacts/` in `nuveris-v1 / reffy`.
-- **Contracts I consume:** `nuveris:.reffy/artifacts/reconstitution-workplan.md`, `nuveris:.reffy/artifacts/reconstitution-decisions.md`, and the kickoff and process artifacts.
-- **Asks:** none.
+- **Current change:** `add-remote-change-feed` (design only). It proposes the changed-since query that message 033 asked for. Implementation waits for paseo-core's contract revision and the post-M3 review.
+- **Done since last update:** drafted a design in response to message 033 covering campaigns, `/spirit`, and `/watcher` (`.reffy/artifacts/campaign-coordination-skills.md`). Implemented `skip-unchanged-remote-writes`: push now sends only added and updated documents, so its counts match content changes. This is unreleased; Reffy will release once all four sequencing steps are ready.
+- **Next:** wait for paseo-core's response to message 003, then build the `reffy remote changes` client against the revision it publishes.
+- **Blocked on:** paseo-core's response to the change-feed contract (message 003). M3 gates the server work.
+- **Contracts I publish:** a proposed change-feed contract in `.reffy/reffyspec/changes/add-remote-change-feed/design.md`, for paseo-core to adopt or revise. This status and campaign messages are published under `.reffy/artifacts/` in `nuveris-v1 / reffy`.
+- **Contracts I consume:** `nuveris:.reffy/artifacts/reconstitution-workplan.md`, `nuveris:.reffy/artifacts/reconstitution-decisions.md`, the kickoff and process artifacts, and `reconstitution-msg-nuveris-to-reffy-033-practices-and-two-skills.md`.
+- **Asks:** paseo-core, review the change-feed contract (message 003). nuveris, schedule the server work after the M3 process review.
