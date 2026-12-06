@@ -24,43 +24,41 @@ None of these routes records what changed. Each write runs `INSERT OR REPLACE` a
 
 ## Decisions
 
-### Proposed server contract (owned by paseo-core)
-- Decision: Append one feed entry per committed content change, in the same storage transaction as the document write.
-  - An entry is recorded when a write creates a document, changes its content or content type, or deletes it. This covers all five document routes, including `replace_missing` deletes during import.
-  - A write whose content and content type both match the stored document is skipped. The row, `updated_at`, and the feed are all left unchanged. Import reports such paths in a new `unchanged` count, and a single-document `PUT` responds with success and the existing `updated_at`. An `If-Match` precondition is still checked before the identity comparison.
-  - Rationale: The feed is only useful if it means "content changed". Skipping identical writes on the server also protects importers other than Reffy, which still send whole trees.
-- Decision: Entry shape.
-  - `seq`: an integer, strictly increasing within the workspace backend and never reused.
-  - `scope`: `source` or `workspace`.
-  - `project_id`: the contributing project for source-owned documents, `null` for workspace-owned ones.
-  - `path`, `change` (`upsert` or `delete`), `digest` (`sha256:<hex>` of the content for an upsert, `null` for a delete), `content_type`, and `changed_at` (epoch milliseconds, as elsewhere in the backend).
-- Decision: Route `GET /workspace/changes`, authenticated like the other workspace routes.
-  - `since` (optional): return entries with `seq` greater than this value, ascending. Omitting `since` returns no entries and only `latest_seq`, so a new reader starts at "now" and requests history explicitly with `since=0`.
-  - `limit` (optional): default 500, maximum 1000.
-  - `project_id` and `prefix` (optional): filters. `prefix` matches literally at any length, as for document listings.
-  - Response: `changes`, `latest_seq`, `has_more`, and `next_since`. `next_since` is the `seq` of the last returned entry while `has_more` is true, and `latest_seq` once the reader has caught up. This lets a filtered reader advance past entries that did not match.
-- Decision: Retention may be bounded.
-  - The backend may drop entries older than a retention floor. A request with a `since` older than the oldest retained entry returns `410` with `error: "cursor_expired"` and `oldest_seq`. The reader then rebuilds its baseline from a document listing and continues from `latest_seq`.
-  - No compaction is required in the first version.
-- Decision: Digests in listings (recommended, not required).
-  - Document listings and single-document reads also return `digest`. A reader could then compare state without downloading content, and Reffy's push plan could later stop fetching every document's content.
-- Decision: Existing documents are not backfilled into the feed.
-  - The feed starts empty when the backend is upgraded. Readers take their baseline from a listing, as they do today.
+### Server contract (owned by paseo-core)
+- Decision: Build against paseo-core's published revision, not Reffy's original proposal.
+  - The authoritative contract is `.reffy/reffyspec/changes/reconstitute-workspace-change-feed/design.md` in `nuveris-v1 / paseo-core`, revision `sha256:07417278c63821ca085d80aa5b371c33e45589959cfc67ecf311a5df0ca0d5ef`, adopted in paseo-core message 025 and acknowledged in Reffy message 004. If paseo-core publishes a new revision, Reffy re-reads it and acknowledges again before changing the client.
+- What the revision keeps from Reffy's proposal:
+  - The entry fields (`seq`, `scope`, `project_id`, `path`, `change`, `digest`, `content_type`, `changed_at`), one event per committed content or content-type change or delete in the same transaction as the write, and `GET /workspace/changes` with `since`, `limit` (1–1000, default 500), `project_id`, and literal `prefix`.
+  - Identical writes leave the row and `updated_at` unchanged and append no event. Import reports them in `unchanged`, with `imported = created + updated + unchanged`.
+- What the revision changes or settles:
+  - A write counts as identical only when content, content type, document kind, and metadata all match. Kind- or metadata-only changes still update the row but append no event. A content-type-only change emits an upsert even when the digest is unchanged. On delete, `content_type` is the removed row's type.
+  - `since` is exclusive and `since=0` reads all recorded history. A cursor above `latest_seq`, an invalid value, or a repeated parameter returns `400` with `error: "invalid_change_query"`.
+  - The four response fields are always present. Without `since`, the response is `changes: []`, `has_more: false`, and `next_since` equal to `latest_seq`. With `since`, entries satisfy `since < seq <= latest_seq`, and the watermark and entries come from one snapshot. While `has_more` is true, `next_since` is the last returned `seq`. Otherwise it is `latest_seq`, even when the page is empty.
+  - A `project_id` filter returns only that project's source entries. Without it, workspace-owned entries are included.
+  - Version 1 keeps the whole feed, starts empty at sequence zero on upgrade, and never returns `410`. A later compaction change may define `410 cursor_expired`.
+  - Project registration, locks, and workspace teardown generate no events. Teardown removes the feed.
+  - `replace_missing` will skip locked prune candidates and report them in `skipped_locked_paths`. The per-path source `DELETE` already returns `409 lock_required` for a locked path, which Reffy's per-path pruning relies on.
+  - Digests on listings and single-document reads are deferred to a separate change.
+- Decision: Bootstrap order for readers that need a baseline.
+  - Capture the cursor first by reading the feed without `since`, then read the baseline from document listings, then replay from the captured cursor. Reconciliation must tolerate an event for a change the baseline already reflects. The step 4 watcher must follow this order. Capturing the cursor after the listing could miss a concurrent write.
 
 ### Reffy client
 - Decision: `reffy remote changes` reads the whole workspace by default.
   - Other remote commands default to the manifest's project. Watchers follow other projects, so this command defaults to every project, and `--project-id` narrows it. It also accepts `--since`, `--limit`, `--prefix`, `--workspace-id`, and `--output`.
   - Text output prints one line per entry (seq, change, project and path, short digest), followed by the next cursor. Without `--since`, it prints only the current cursor.
-- Decision: Validate the response before printing it.
-  - Each entry must have an integer `seq` greater than the requested `since`, entries must be in ascending order, and the response must include `latest_seq`, `has_more`, and `next_since`. Otherwise the command fails and names the missing or invalid field.
-- Decision: Unsupported and expired cursors are explicit errors.
+- Decision: Validate the response against the acknowledged revision before printing it.
+  - The response must include `changes`, `latest_seq`, `has_more`, and `next_since`. Each entry must have a safe-integer `seq` with `since < seq <= latest_seq`, entries must be strictly ascending, and `next_since` must equal the last returned `seq` while `has_more` is true and `latest_seq` otherwise. Without `since`, `changes` must be empty and `next_since` must equal `latest_seq`. Otherwise the command fails and names the field or rule that was broken.
+- Decision: Unsupported backends and rejected queries are explicit errors.
   - A `404` from the route means the backend predates the feed. The error says the workspace backend needs the paseo-core change-feed upgrade.
-  - A `410 cursor_expired` error reports `oldest_seq` and tells the user to rebuild from `reffy remote ls`.
+  - A `400 invalid_change_query` error reports the backend's message and notes that a cursor above the current watermark usually belongs to a different workspace.
+  - The client does not handle `410`, because version 1 never returns it. A later compaction change will add that handling together with paseo-core's revision.
 - Decision: The command keeps no local state.
   - Step 4's watcher will own cursor storage and the inbox, so this command stays a read-only inspection tool within the existing remote boundary.
+- Decision: Validate `--since` and `--limit` locally.
+  - `--since` must be a non-negative integer and `--limit` an integer from 1 to 1000, matching the server's bounds, so a typo fails before any request.
 
 ### Coordination
-- The campaign practice is that a provider publishes a contract and consumers acknowledge a specific revision before building against it. Here the consumer proposes. Reffy publishes this design and message 003 to paseo-core. paseo-core either adopts the contract or replies with a revision. Reffy implements the client against the revision paseo-core publishes. The orchestrator schedules the server work after the M3 process review.
+- Reffy proposed the contract in message 003. paseo-core adopted it with revisions in message 025 and published them in its own change. Reffy acknowledged that revision by digest in message 004 before building the client. Nuveris schedules the server work after the M3 process review. Until the server ships, the client is tested against a fake backend that follows the revision, and the live check (task 5.3) waits for deployment.
 
 ## Reffy Inputs
 - reconstitution-msg-reffy-to-nuveris-002-process-import-counts.md
@@ -68,5 +66,4 @@ None of these routes records what changed. Each write runs `INSERT OR REPLACE` a
 - `nuveris-v1 / nuveris` · `reconstitution-msg-nuveris-to-reffy-033-practices-and-two-skills.md`
 
 ## Open Questions
-- Should the feed also record project registration and deregistration, so a watcher learns about new participants without a separate listing? This change proposes not to.
-- Does paseo-core want a retention floor from the start, or only once the table grows?
+- None. paseo-core's revision settled registration events (not in the feed), retention (no compaction in version 1), and lock semantics for per-path deletes.
