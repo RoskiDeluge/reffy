@@ -18,6 +18,7 @@ import {
   resolveSelectedWorkspaceId,
   toCanonicalRemotePath,
   updateRemoteConfigMetadata,
+  validateChangeFeedPage,
   validateImportResult,
   writeRemoteConfig,
 } from "../src/remote.js";
@@ -89,6 +90,57 @@ describe("remote runtime", () => {
     ]);
     expect(plan.updated).toEqual([".reffy/a.md"]);
     expect(plan.unchanged).toEqual([".reffy/b.md", ".reffy/c.md"]);
+  });
+
+  describe("change feed page validation", () => {
+    const digest = `sha256:${"a".repeat(64)}`;
+    const entry = (seq: number, overrides: Record<string, unknown> = {}) => ({
+      seq,
+      scope: "source",
+      project_id: "nuveris",
+      path: `.reffy/artifacts/m-${String(seq)}.md`,
+      change: "upsert",
+      digest,
+      content_type: "text/markdown",
+      changed_at: 1_765_000_000_000 + seq,
+      ...overrides,
+    });
+    const page = (changes: unknown[], latest: number, hasMore: boolean, next: number) => ({
+      changes, latest_seq: latest, has_more: hasMore, next_since: next,
+    });
+
+    it("accepts pages that follow the paging rule, including workspace entries and deletes", () => {
+      const changes = [
+        entry(42),
+        entry(43, { scope: "workspace", project_id: null }),
+        entry(45, { change: "delete", digest: null }),
+      ];
+      expect(validateChangeFeedPage(page(changes, 45, false, 45), 41).changes).toHaveLength(3);
+      expect(validateChangeFeedPage(page(changes.slice(0, 2), 45, true, 43), 41).next_since).toBe(43);
+      expect(validateChangeFeedPage(page([], 47, false, 47), 41).next_since).toBe(47);
+      expect(validateChangeFeedPage(page([], 12, false, 12)).latest_seq).toBe(12);
+    });
+
+    it.each([
+      ["missing fields", { changes: [], latest_seq: 5, has_more: false }, 0, /missing next_since/],
+      ["out of order", page([entry(44), entry(43)], 45, false, 45), 41, /not strictly ascending \(44 then 43\)/],
+      ["at or below the cursor", page([entry(41)], 45, false, 45), 41, /not after the requested cursor 41/],
+      ["above latest_seq", page([entry(46)], 45, false, 45), 41, /above latest_seq 45/],
+      ["next_since off when caught up", page([entry(42)], 47, false, 45), 41, /next_since must equal latest_seq when has_more is false/],
+      ["next_since off while paging", page([entry(42), entry(43)], 47, true, 47), 41, /next_since must equal the last returned seq/],
+      ["has_more with no entries", page([], 47, true, 47), 41, /has_more is true but no changes/],
+      ["bad digest", page([entry(42, { digest: "sha256:XYZ" })], 42, false, 42), 41, /digest must be sha256/],
+      ["delete with digest", page([entry(42, { change: "delete" })], 42, false, 42), 41, /digest must be null for a delete/],
+      ["workspace entry with project", page([entry(42, { scope: "workspace" })], 42, false, 42), 41, /project_id must be null/],
+      ["cursor ahead of latest", page([], 5, false, 5), 9, /below the requested cursor 9/],
+    ])("rejects %s", (_label, raw, since, pattern) => {
+      expect(() => validateChangeFeedPage(raw, since)).toThrow(pattern);
+    });
+
+    it("rejects entries or a moved cursor when no since was given", () => {
+      expect(() => validateChangeFeedPage(page([entry(1)], 1, false, 1))).toThrow(/without since must return no changes/);
+      expect(() => validateChangeFeedPage(page([], 5, false, 4))).toThrow(/next_since must equal latest_seq when no since/);
+    });
   });
 
   it("trips the mass-deletion guard only above the threshold share of remote documents", () => {
@@ -546,6 +598,40 @@ describe("manager + workspace backend clients", () => {
       method: "DELETE",
       url: "https://paseo.example/pods/pod-ws/actors/actor-ws/workspace/projects/proj-1/documents?path=.reffy%2Fartifacts%2Fstale.md",
     });
+  });
+
+  it("workspace backend listChanges sends the query, validates the page, and explains 404 and 400", async () => {
+    const seen: string[] = [];
+    let reply: { status?: number; body: unknown } = { body: {} };
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = makeFakeFetch((url) => {
+      seen.push(url);
+      return reply;
+    });
+    const client = new PaseoWorkspaceBackendClient(
+      "https://paseo.example",
+      { pod_name: "pod-ws", actor_id: "actor-ws" },
+      "test-token",
+    );
+    try {
+      reply = { body: { changes: [], latest_seq: 9, has_more: false, next_since: 9 } };
+      await expect(client.listChanges({ since: 3, limit: 50, projectId: "nuveris", prefix: ".reffy/artifacts/" }))
+        .resolves.toEqual({ changes: [], latest_seq: 9, has_more: false, next_since: 9 });
+      expect(seen[0]).toBe(
+        "https://paseo.example/pods/pod-ws/actors/actor-ws/workspace/changes?since=3&limit=50&project_id=nuveris&prefix=.reffy%2Fartifacts%2F",
+      );
+      await client.listChanges();
+      expect(seen[1]).toBe("https://paseo.example/pods/pod-ws/actors/actor-ws/workspace/changes");
+
+      reply = { status: 404, body: "Not Found" };
+      await expect(client.listChanges({ since: 0 })).rejects.toThrow(/does not offer a change feed yet.*paseo-core/);
+      reply = { status: 400, body: { error: "invalid_change_query", message: "since is greater than latest_seq" } };
+      await expect(client.listChanges({ since: 99 })).rejects.toThrow(
+        /rejected the change-feed query: since is greater than latest_seq\. A cursor above the current latest_seq usually belongs to a different workspace/,
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it("workspace backend client constructor refuses an empty token", () => {

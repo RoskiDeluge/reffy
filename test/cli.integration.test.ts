@@ -1867,6 +1867,7 @@ describe("remote push safety", () => {
     remotePaths: string[],
     remoteContent = new Map<string, string>(),
     deleteStatus = new Map<string, number>(),
+    changesReply: (query: URLSearchParams) => { status: number; body: unknown } = () => ({ status: 404, body: "Not Found" }),
   ): Promise<{ endpoint: string; seen: SeenRequest[]; close: () => Promise<void> }> {
     const seen: SeenRequest[] = [];
     const server = createServer((req, res) => {
@@ -1880,6 +1881,10 @@ describe("remote push safety", () => {
           res.writeHead(status, { "Content-Type": "application/json" });
           res.end(JSON.stringify(payload));
         };
+        if (req.method === "GET" && url.pathname === `${BACKEND}/changes`) {
+          const reply = changesReply(url.searchParams);
+          return send(reply.status, reply.body);
+        }
         if (req.method === "GET" && /\/projects\/[^/]+\/documents$/.test(url.pathname)) {
           return send(200, { documents: remotePaths.map((p) => ({ path: p, content: remoteContent.get(p) ?? `remote ${p}` })) });
         }
@@ -2209,6 +2214,157 @@ describe("remote push safety", () => {
     } finally {
       await paseo.close();
     }
+  });
+
+  describe("remote changes", () => {
+    const digest = `sha256:${"b".repeat(64)}`;
+    const entry = (seq: number, projectId: string | null = "nuveris") => ({
+      seq,
+      scope: projectId === null ? "workspace" : "source",
+      project_id: projectId,
+      path: `.reffy/artifacts/reconstitution-msg-${String(seq)}.md`,
+      change: "upsert",
+      digest,
+      content_type: "text/markdown",
+      changed_at: 1_765_000_000_000,
+    });
+    const feedPage = (changes: unknown[], latest: number, hasMore: boolean, next: number) => ({
+      status: 200, body: { changes, latest_seq: latest, has_more: hasMore, next_since: next },
+    });
+    const changeQueries = (seen: SeenRequest[]) =>
+      seen.filter((req) => req.path.startsWith(`${BACKEND}/changes`)).map((req) => new URL(req.path, "http://fake").searchParams);
+
+    it("reads entries after a cursor across the whole workspace and writes nothing", async () => {
+      const paseo = await startFakeBackend([], new Map(), new Map(), () =>
+        feedPage([entry(42), entry(43, null), entry(44), entry(45, "rastro")], 45, false, 45));
+      try {
+        const repo = await setupLinkedRepo(paseo.endpoint, 1);
+        const configPath = path.join(repo.refsDir, "state", "remote.json");
+        const configBefore = await readFile(configPath, "utf8");
+        const result = await runCli(["remote", "changes", "--since", "41", "--repo", repo.repoRoot, "--output", "text"]);
+        expect(result.code).toBe(0);
+        const lines = result.stdout.trim().split("\n");
+        expect(lines[0]).toBe(`42  upsert  nuveris  .reffy/artifacts/reconstitution-msg-42.md  ${digest.slice(0, 19)}`);
+        expect(lines[1]).toContain("43  upsert  (workspace)  ");
+        expect(lines[3]).toContain("  rastro  ");
+        expect(lines[4]).toBe("Next cursor: 45");
+        const [query] = changeQueries(paseo.seen);
+        expect(query.get("since")).toBe("41");
+        expect(query.has("project_id")).toBe(false);
+        expect(mutating(paseo.seen)).toEqual([]);
+        expect(await readFile(configPath, "utf8")).toBe(configBefore);
+      } finally {
+        await paseo.close();
+      }
+    });
+
+    it("prints the current cursor when no --since is given", async () => {
+      const paseo = await startFakeBackend([], new Map(), new Map(), () => feedPage([], 45, false, 45));
+      try {
+        const repo = await setupLinkedRepo(paseo.endpoint, 1);
+        const result = await runCli(["remote", "changes", "--repo", repo.repoRoot, "--output", "text"]);
+        expect(result.code).toBe(0);
+        expect(result.stdout).toContain("Current cursor: 45");
+        expect(result.stdout).toContain("reffy remote changes --since 45");
+        expect(changeQueries(paseo.seen)[0].has("since")).toBe(false);
+      } finally {
+        await paseo.close();
+      }
+    });
+
+    it("sends project and prefix filters and advances past an empty filtered page", async () => {
+      const paseo = await startFakeBackend([], new Map(), new Map(), () => feedPage([], 47, false, 47));
+      try {
+        const repo = await setupLinkedRepo(paseo.endpoint, 1);
+        const result = await runCli([
+          "remote", "changes", "--since", "41", "--project-id", "nuveris", "--prefix", ".reffy/artifacts/reconstitution-",
+          "--limit", "100", "--repo", repo.repoRoot, "--output", "text",
+        ]);
+        expect(result.code).toBe(0);
+        expect(result.stdout).toContain("No changes after cursor 41.");
+        expect(result.stdout).toContain("Next cursor: 47");
+        const [query] = changeQueries(paseo.seen);
+        expect(query.get("project_id")).toBe("nuveris");
+        expect(query.get("prefix")).toBe(".reffy/artifacts/reconstitution-");
+        expect(query.get("limit")).toBe("100");
+      } finally {
+        await paseo.close();
+      }
+    });
+
+    it("reports more pages and returns a machine-readable payload", async () => {
+      const paseo = await startFakeBackend([], new Map(), new Map(), () => feedPage([entry(1), entry(2)], 9, true, 2));
+      try {
+        const repo = await setupLinkedRepo(paseo.endpoint, 1);
+        const text = await runCli(["remote", "changes", "--since", "0", "--limit", "2", "--repo", repo.repoRoot, "--output", "text"]);
+        expect(text.stdout).toContain("More changes available. Next cursor: 2");
+        const json = await runCli(["remote", "changes", "--since", "0", "--limit", "2", "--repo", repo.repoRoot, "--output", "json"]);
+        expect(json.code).toBe(0);
+        expect(JSON.parse(json.stdout)).toMatchObject({
+          status: "ok",
+          subcommand: "changes",
+          workspace_id: "ws-test",
+          filters: { since: 0, limit: 2, project_id: null, prefix: null },
+          changes: [{ seq: 1 }, { seq: 2 }],
+          latest_seq: 9,
+          has_more: true,
+          next_since: 2,
+        });
+      } finally {
+        await paseo.close();
+      }
+    });
+
+    it.each([
+      [["--since", "-1"], "--since must be a non-negative integer"],
+      [["--since", "abc"], "--since must be a non-negative integer"],
+      [["--limit", "0"], "--limit must be an integer from 1 to 1000"],
+      [["--limit", "1001"], "--limit must be an integer from 1 to 1000"],
+    ])("rejects %j before any request", async (flags, message) => {
+      const paseo = await startFakeBackend([]);
+      try {
+        const repo = await setupLinkedRepo(paseo.endpoint, 1);
+        const result = await runCli(["remote", "changes", ...flags, "--repo", repo.repoRoot, "--output", "json"]);
+        expect(result.code).toBe(1);
+        expect((JSON.parse(result.stdout) as { error: string }).error).toContain(message);
+        expect(paseo.seen).toEqual([]);
+      } finally {
+        await paseo.close();
+      }
+    });
+
+    it("rejects --since and --limit on other subcommands", async () => {
+      const paseo = await startFakeBackend([]);
+      try {
+        const repo = await setupLinkedRepo(paseo.endpoint, 1);
+        const result = await runCli(["remote", "ls", "--since", "3", "--repo", repo.repoRoot, "--output", "json"]);
+        expect(result.code).toBe(1);
+        expect((JSON.parse(result.stdout) as { error: string }).error).toContain("only apply to `reffy remote changes`");
+        expect(paseo.seen).toEqual([]);
+      } finally {
+        await paseo.close();
+      }
+    });
+
+    it("explains a backend without the feed, a rejected query, and a response that breaks the paging rule", async () => {
+      let reply: { status: number; body: unknown } = { status: 404, body: "Not Found" };
+      const paseo = await startFakeBackend([], new Map(), new Map(), () => reply);
+      try {
+        const repo = await setupLinkedRepo(paseo.endpoint, 1);
+        const run = async () => {
+          const result = await runCli(["remote", "changes", "--since", "41", "--repo", repo.repoRoot, "--output", "json"]);
+          expect(result.code).toBe(1);
+          return (JSON.parse(result.stdout) as { error: string }).error;
+        };
+        expect(await run()).toContain("does not offer a change feed yet");
+        reply = { status: 400, body: { error: "invalid_change_query", message: "since is greater than latest_seq" } };
+        expect(await run()).toContain("rejected the change-feed query: since is greater than latest_seq");
+        reply = feedPage([entry(42)], 47, false, 45);
+        expect(await run()).toContain("next_since must equal latest_seq when has_more is false");
+      } finally {
+        await paseo.close();
+      }
+    });
   });
 
   it("rejects --force without --prune before any network request", async () => {

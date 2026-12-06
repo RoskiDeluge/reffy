@@ -11,6 +11,9 @@ Earlier releases are available in the [GitHub release history](https://github.co
 - `reffy remote push --prune` deletes each remote-only path individually after the import instead of importing with `replace_missing`. If a delete fails, the push exits non-zero and lists which paths were deleted and which remain; rerunning the push finishes the deletes without resending documents. A remote-only path locked by another owner now stops the prune instead of being deleted.
 - A document whose content is unchanged but whose remote content type differs from the local one is now sent as an update.
 
+### Added
+- `reffy remote changes` reads the workspace change feed: content changes and deletes after a cursor, across every project by default, narrowed with `--project-id` or `--prefix`, and paged with `--limit`. Without `--since` it prints the current cursor. It writes nothing locally or remotely. It requires a Paseo backend with the change feed (paseo-core `reconstitute-workspace-change-feed`); older backends get an explanatory error.
+
 ### Upgrading
 - Run `reffy init` in each project to refresh the `sync-remote` skill.
 

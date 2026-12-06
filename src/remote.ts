@@ -619,6 +619,106 @@ export interface ProjectSnapshotResponse {
   documents?: Array<{ path?: string }>;
 }
 
+export interface ChangeFeedEntry {
+  seq: number;
+  scope: "source" | "workspace";
+  project_id: string | null;
+  path: string;
+  change: "upsert" | "delete";
+  digest: string | null;
+  content_type: string;
+  changed_at: number;
+}
+
+export interface ChangeFeedPage {
+  changes: ChangeFeedEntry[];
+  latest_seq: number;
+  has_more: boolean;
+  next_since: number;
+}
+
+export interface ChangeFeedQuery {
+  since?: number;
+  limit?: number;
+  projectId?: string;
+  prefix?: string;
+}
+
+export const CHANGE_FEED_MAX_LIMIT = 1000;
+const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
+
+function isCursor(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
+ * Validate a change-feed page against paseo-core's `reconstitute-workspace-change-feed` contract
+ * (revision sha256:07417278…d5ef): entries strictly ascending within `since < seq <= latest_seq`,
+ * and `next_since` equal to the last returned seq while `has_more` is true, `latest_seq` otherwise.
+ */
+export function validateChangeFeedPage(raw: unknown, since?: number): ChangeFeedPage {
+  const fail = (detail: string): never => {
+    throw new Error(`Invalid change feed response: ${detail}`);
+  };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail("expected a JSON object");
+  const page = raw as Record<string, unknown>;
+  const missing = ["changes", "latest_seq", "has_more", "next_since"].filter((key) => !(key in page));
+  if (missing.length > 0) fail(`missing ${missing.join(", ")}`);
+  if (!Array.isArray(page.changes)) fail("changes must be an array");
+  if (!isCursor(page.latest_seq)) fail("latest_seq must be a non-negative safe integer");
+  if (typeof page.has_more !== "boolean") fail("has_more must be a boolean");
+  if (!isCursor(page.next_since)) fail("next_since must be a non-negative safe integer");
+  const latestSeq = page.latest_seq as number;
+  const hasMore = page.has_more as boolean;
+  const nextSince = page.next_since as number;
+
+  const changes: ChangeFeedEntry[] = [];
+  let previous = since ?? 0;
+  for (const [index, rawEntry] of (page.changes as unknown[]).entries()) {
+    const at = `changes[${String(index)}]`;
+    if (!rawEntry || typeof rawEntry !== "object") fail(`${at} must be an object`);
+    const entry = rawEntry as Record<string, unknown>;
+    if (!isCursor(entry.seq) || entry.seq === 0) fail(`${at}.seq must be a positive safe integer`);
+    const seq = entry.seq as number;
+    if (seq > latestSeq) fail(`${at}.seq ${String(seq)} is above latest_seq ${String(latestSeq)}`);
+    if (index > 0 && seq <= previous) {
+      fail(`sequence numbers are not strictly ascending (${String(previous)} then ${String(seq)})`);
+    }
+    if (index === 0 && since !== undefined && seq <= since) {
+      fail(`${at}.seq ${String(seq)} is not after the requested cursor ${String(since)}`);
+    }
+    if (entry.scope !== "source" && entry.scope !== "workspace") fail(`${at}.scope must be "source" or "workspace"`);
+    if (entry.scope === "source" && (typeof entry.project_id !== "string" || !entry.project_id)) {
+      fail(`${at}.project_id must be a project id for a source entry`);
+    }
+    if (entry.scope === "workspace" && entry.project_id !== null) fail(`${at}.project_id must be null for a workspace entry`);
+    if (typeof entry.path !== "string" || !entry.path) fail(`${at}.path must be a non-empty string`);
+    if (entry.change !== "upsert" && entry.change !== "delete") fail(`${at}.change must be "upsert" or "delete"`);
+    if (entry.change === "upsert" && (typeof entry.digest !== "string" || !DIGEST_PATTERN.test(entry.digest))) {
+      fail(`${at}.digest must be sha256:<64 lowercase hex> for an upsert`);
+    }
+    if (entry.change === "delete" && entry.digest !== null) fail(`${at}.digest must be null for a delete`);
+    if (typeof entry.content_type !== "string") fail(`${at}.content_type must be a string`);
+    if (!isCursor(entry.changed_at)) fail(`${at}.changed_at must be epoch milliseconds`);
+    previous = seq;
+    changes.push(entry as unknown as ChangeFeedEntry);
+  }
+
+  if (since === undefined) {
+    if (changes.length > 0 || hasMore) fail("a request without since must return no changes and has_more false");
+    if (nextSince !== latestSeq) fail("next_since must equal latest_seq when no since is given");
+  } else if (since > latestSeq) {
+    fail(`latest_seq ${String(latestSeq)} is below the requested cursor ${String(since)}`);
+  } else if (hasMore) {
+    if (changes.length === 0) fail("has_more is true but no changes were returned");
+    if (nextSince !== changes[changes.length - 1].seq) fail("next_since must equal the last returned seq while has_more is true");
+  } else if (nextSince !== latestSeq) {
+    fail("next_since must equal latest_seq when has_more is false");
+  }
+
+  return { changes, latest_seq: latestSeq, has_more: hasMore, next_since: nextSince };
+}
+
 export class PaseoWorkspaceBackendClient {
   private readonly endpoint: string;
   private readonly identity: RemoteActorIdentity;
@@ -670,6 +770,44 @@ export class PaseoWorkspaceBackendClient {
       if (error instanceof RemoteHttpError && error.status === 404) return "not_found";
       throw error;
     }
+  }
+
+  /** Read the workspace change feed. Maps a missing route and a rejected query to explanatory errors. */
+  async listChanges(query: ChangeFeedQuery = {}): Promise<ChangeFeedPage> {
+    const params = new URLSearchParams();
+    if (query.since !== undefined) params.set("since", String(query.since));
+    if (query.limit !== undefined) params.set("limit", String(query.limit));
+    if (query.projectId !== undefined) params.set("project_id", query.projectId);
+    if (query.prefix !== undefined) params.set("prefix", query.prefix);
+    const search = params.toString();
+    let raw: unknown;
+    try {
+      raw = await httpJson<unknown>(`${this.base()}/changes${search ? `?${search}` : ""}`, { token: this.token });
+    } catch (error) {
+      if (error instanceof RemoteHttpError && error.status === 404) {
+        throw new Error(
+          `The workspace backend does not offer a change feed yet (404). It needs paseo-core's change-feed upgrade (reconstitute-workspace-change-feed). Response: ${error.body || "(empty)"}`,
+          { cause: error },
+        );
+      }
+      if (error instanceof RemoteHttpError && error.status === 400) {
+        let detail = error.body;
+        try {
+          const body = JSON.parse(error.body) as { error?: unknown; message?: unknown };
+          if (body.error === "invalid_change_query") {
+            detail = typeof body.message === "string" ? body.message : "invalid_change_query";
+          }
+        } catch {
+          // keep the raw body
+        }
+        throw new Error(
+          `The workspace backend rejected the change-feed query: ${detail}. A cursor above the current latest_seq usually belongs to a different workspace.`,
+          { cause: error },
+        );
+      }
+      throw error;
+    }
+    return validateChangeFeedPage(raw, query.since);
   }
 
   async listProjectDocuments(

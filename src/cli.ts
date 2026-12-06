@@ -15,6 +15,7 @@ import { listPlanningChanges, showPlanningChange, validatePlanningChange } from 
 import {
   assertWorkspaceSummaryIdentity,
   collectWorkspaceDocuments,
+  CHANGE_FEED_MAX_LIMIT,
   computePushPlan,
   countGuardedDeletions,
   exceedsMassDeletionGuard,
@@ -452,6 +453,8 @@ interface RemoteCliArgs {
   envFile?: string;
   provision: boolean;
   prefix?: string;
+  since?: string;
+  limit?: string;
   workspaceId?: string;
   projectId?: string;
   create: boolean;
@@ -677,6 +680,7 @@ function remoteUsage(): string {
     "  reffy remote status [--repo PATH] [--output text|json] [--workspace-id ID] [--project-id ID] [--env-file PATH]",
     "  reffy remote push [--dry-run] [--prune [--force]] [--repo PATH] [--output text|json] [--workspace-id ID] [--env-file PATH]",
     "  reffy remote ls [--repo PATH] [--output text|json] [--workspace-id ID] [--project-id ID] [--prefix PATH] [--env-file PATH]",
+    "  reffy remote changes [--since SEQ] [--limit N] [--project-id ID] [--prefix PATH] [--repo PATH] [--output text|json] [--workspace-id ID] [--env-file PATH]",
     "  reffy remote cat <path> [--repo PATH] [--output text|json] [--workspace-id ID] [--project-id ID] [--env-file PATH]",
     "  reffy remote snapshot [--repo PATH] [--output text|json] [--workspace-id ID] [--project-id ID] [--env-file PATH]",
     "  reffy remote workspace create <workspace-id> [--repo PATH] [--output text|json] [--label TEXT] [--env-file PATH]",
@@ -704,7 +708,9 @@ function remoteUsage(): string {
     "  --dry-run         Print the `remote push` plan (adds, updates, deletes by path) and change nothing.",
     "  --prune           During `remote push`, delete remote documents missing locally. Without it, they are kept and listed.",
     `  --force           With \`push --prune\`, override the ${String(MASS_DELETION_THRESHOLD * 100)}% project deletion guard. Verified archive moves are exempt from the guard.`,
-    "  --prefix PATH     Prefix filter for `remote ls`.",
+    "  --prefix PATH     Prefix filter for `remote ls` and `remote changes`.",
+    "  --since SEQ       For `remote changes`, read entries after this cursor. Omit to print the current cursor only.",
+    `  --limit N         For \`remote changes\`, return at most N entries (1-${String(CHANGE_FEED_MAX_LIMIT)}, default 500).`,
     "  --env-file PATH   Dotenv file to load before resolving env-backed options. Defaults to .env.",
   ].join("\n");
 }
@@ -891,6 +897,8 @@ const REMOTE_VALUE_FLAGS = new Set([
   "--manager-actor",
   "--env-file",
   "--prefix",
+  "--since",
+  "--limit",
   "--workspace-id",
   "--project-id",
   "--label",
@@ -911,6 +919,23 @@ const REMOTE_BOOLEAN_FLAGS = new Set([
 ]);
 
 const PUSH_ONLY_FLAGS = ["--dry-run", "--prune", "--force"] as const;
+const CHANGES_ONLY_FLAGS = ["--since", "--limit"] as const;
+
+/** Parse `--since`/`--limit` for `remote changes`, matching the server's bounds, before any request. */
+function parseChangeFeedOptions(args: RemoteCliArgs): { since?: number; limit?: number } {
+  const parseInteger = (flag: string, value: string, min: number, max: number): number => {
+    const parsed = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+    if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+      const range = max === Number.MAX_SAFE_INTEGER ? `a non-negative integer` : `an integer from ${String(min)} to ${String(max)}`;
+      throw new Error(`${flag} must be ${range} (got "${value}")`);
+    }
+    return parsed;
+  };
+  return {
+    since: args.since === undefined ? undefined : parseInteger("--since", args.since, 0, Number.MAX_SAFE_INTEGER),
+    limit: args.limit === undefined ? undefined : parseInteger("--limit", args.limit, 1, CHANGE_FEED_MAX_LIMIT),
+  };
+}
 
 function parseRemoteArgs(argv: string[]): RemoteCliArgs {
   const repoRoot = parseRepoArg(argv);
@@ -946,6 +971,10 @@ function parseRemoteArgs(argv: string[]): RemoteCliArgs {
     if (arg.startsWith("--env-file=")) { args.envFile = arg.split("=", 2)[1]; continue; }
     if (arg === "--prefix") { args.prefix = setStr(arg, argv[++i]); continue; }
     if (arg.startsWith("--prefix=")) { args.prefix = arg.split("=", 2)[1]; continue; }
+    if (arg === "--since") { args.since = setStr(arg, argv[++i]); continue; }
+    if (arg.startsWith("--since=")) { args.since = arg.split("=", 2)[1]; continue; }
+    if (arg === "--limit") { args.limit = setStr(arg, argv[++i]); continue; }
+    if (arg.startsWith("--limit=")) { args.limit = arg.split("=", 2)[1]; continue; }
     if (arg === "--workspace-id") { args.workspaceId = setStr(arg, argv[++i]); continue; }
     if (arg.startsWith("--workspace-id=")) { args.workspaceId = arg.split("=", 2)[1]; continue; }
     if (arg === "--project-id") { args.projectId = setStr(arg, argv[++i]); continue; }
@@ -1523,6 +1552,10 @@ async function main(): Promise<number> {
           "--force only applies to pruning pushes: it overrides the mass-deletion guard. Pass --prune --force to delete remote documents missing locally.",
         );
       }
+      if (subcommand !== "changes" && (parsed.since !== undefined || parsed.limit !== undefined)) {
+        throw new Error(`${CHANGES_ONLY_FLAGS.join(" and ")} only apply to \`reffy remote changes\``);
+      }
+      const changeFeedOptions = subcommand === "changes" ? parseChangeFeedOptions(parsed) : {};
       if (subcommand === "workspace") {
         return await handleRemoteWorkspaceSubcommand(parsed, remoteArgs, output, reportError);
       }
@@ -1670,7 +1703,8 @@ async function main(): Promise<number> {
       const { target: resolvedTarget, recovered } = await ensureResolvedTarget(parsed, context, {
         endpoint,
         token,
-        deferPersistence: subcommand === "push",
+        // `changes` is read-only, so it never saves a recovered backend identity.
+        deferPersistence: subcommand === "push" || subcommand === "changes",
       });
       const backendClient = new PaseoWorkspaceBackendClient(
         resolvedTarget.endpoint,
@@ -1999,6 +2033,63 @@ async function main(): Promise<number> {
           for (const entry of paths) {
             console.log(entry);
           }
+        }
+        return 0;
+      }
+
+      if (subcommand === "changes") {
+        // Watchers follow other projects, so the feed covers the whole workspace unless --project-id narrows it.
+        const query = {
+          since: changeFeedOptions.since,
+          limit: changeFeedOptions.limit,
+          projectId: parsed.projectId?.trim() || undefined,
+          prefix: parsed.prefix,
+        };
+        let page;
+        try {
+          page = await backendClient.listChanges(query);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          throw new Error(`Remote changes failed using ${linkageLabel}: ${message}`, { cause: error });
+        }
+        const payload = {
+          status: "ok",
+          command: "remote",
+          subcommand: "changes",
+          endpoint: resolvedTarget.endpoint,
+          workspace_id: context.workspaceId,
+          workspace_backend: resolvedTarget.workspace_backend,
+          filters: {
+            since: query.since ?? null,
+            limit: query.limit ?? null,
+            project_id: query.projectId ?? null,
+            prefix: query.prefix ?? null,
+          },
+          changes: page.changes,
+          latest_seq: page.latest_seq,
+          has_more: page.has_more,
+          next_since: page.next_since,
+        };
+
+        if (output === "json") {
+          printResult(output, payload);
+        } else if (query.since === undefined) {
+          console.log(`Current cursor: ${String(page.latest_seq)}`);
+          console.log(`Run \`reffy remote changes --since ${String(page.latest_seq)}\` to read changes after it.`);
+        } else {
+          if (page.changes.length === 0) {
+            console.log(`No changes after cursor ${String(query.since)}.`);
+          }
+          for (const entry of page.changes) {
+            const source = entry.project_id ?? "(workspace)";
+            const digest = entry.digest ? entry.digest.slice(0, 19) : "-";
+            console.log(`${String(entry.seq)}  ${entry.change.padEnd(6)}  ${source}  ${entry.path}  ${digest}`);
+          }
+          console.log(
+            page.has_more
+              ? `More changes available. Next cursor: ${String(page.next_since)}`
+              : `Next cursor: ${String(page.next_since)}`,
+          );
         }
         return 0;
       }
