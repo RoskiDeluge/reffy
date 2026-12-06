@@ -1,8 +1,10 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { isKebab, readProposalCampaignSection } from "./campaign.js";
 import { applyDeltaToCurrentSpec, parseDeltaSpec } from "./plan-contract.js";
 import { resolvePlanningPath } from "./planning-paths.js";
+import { resolveRefsDir } from "./refs-paths.js";
 
 const CHANGE_HEADING_PREFIX = "# Change:";
 const UNEXPECTED_PATH_GUIDANCE =
@@ -267,6 +269,25 @@ export async function showPlanningChange(repoRoot: string, changeId: string): Pr
   };
 }
 
+/** Check an optional `## Campaign` section: one kebab-case name that is in the manifest's campaigns. */
+async function validateProposalCampaign(repoRoot: string, proposal: string): Promise<string[]> {
+  const section = readProposalCampaignSection(proposal);
+  if (section === undefined) return [];
+  if (section.length !== 1) {
+    return [`proposal.md '## Campaign' section must hold exactly one campaign name (found ${String(section.length)})`];
+  }
+  const [name] = section;
+  if (!isKebab(name)) return [`proposal.md '## Campaign' section must hold a kebab-case campaign name (found "${name}")`];
+  const manifest = await fs.readFile(path.join(resolveRefsDir(repoRoot), "manifest.json"), "utf8")
+    .then((text) => JSON.parse(text) as { campaigns?: Array<{ name?: unknown }> })
+    .catch(() => ({ campaigns: [] as Array<{ name?: unknown }> }));
+  const known = Array.isArray(manifest.campaigns) ? manifest.campaigns.map((entry) => entry?.name) : [];
+  if (!known.includes(name)) {
+    return [`proposal.md '## Campaign' section names "${name}", which is not in the manifest's campaigns`];
+  }
+  return [];
+}
+
 export async function validatePlanningChange(repoRoot: string, changeId: string): Promise<PlanValidationResult> {
   const paths = getChangePaths(repoRoot, changeId);
   const errors: string[] = [];
@@ -291,6 +312,7 @@ export async function validatePlanningChange(repoRoot: string, changeId: string)
     if (!proposal.includes("## Why")) errors.push("proposal.md must include a '## Why' section");
     if (!proposal.includes("## What Changes")) errors.push("proposal.md must include a '## What Changes' section");
     if (!proposal.includes("## Impact")) errors.push("proposal.md must include a '## Impact' section");
+    errors.push(...(await validateProposalCampaign(repoRoot, proposal)));
   }
 
   const tasks = await fs.readFile(paths.tasksPath, "utf8").catch(() => "");

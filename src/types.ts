@@ -21,7 +21,15 @@ export interface Manifest {
   workspace_ids?: string[];
   /** Deprecated v1 field retained only as migration input. */
   workspace_name?: string;
+  /** Campaigns this project belongs to, as orchestrator or participant. */
+  campaigns?: CampaignMembership[];
   artifacts: Artifact[];
+}
+
+export interface CampaignMembership {
+  name: string;
+  workspace_id: string;
+  orchestrator: string;
 }
 
 export interface RemoteActorIdentity {

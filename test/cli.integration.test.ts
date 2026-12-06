@@ -2395,3 +2395,235 @@ describe("remote push safety", () => {
     }
   });
 });
+
+describe("cli campaign", () => {
+  const MANAGER = "/pods/pod-mgr/actors/actor-mgr";
+  const BACKEND = "/pods/pod-ws/actors/actor-ws/workspace";
+
+  /** Temp repo with a fixed project id, linked to workspace "ws-test". */
+  async function campaignRepo(projectId: string, endpoint = "http://127.0.0.1:9") {
+    const repo = await createTempRepo();
+    const manifest = JSON.parse(await readFile(repo.manifestPath, "utf8")) as Record<string, unknown>;
+    manifest.project_id = projectId;
+    manifest.workspace_ids = ["ws-test"];
+    await writeFile(repo.manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+    await writeFile(
+      path.join(repo.repoRoot, ".env"),
+      [`PASEO_ENDPOINT="${endpoint}"`, 'PASEO_TOKEN="test-token"'].join("\n"),
+      "utf8",
+    );
+    await overwriteFile(
+      path.join(repo.refsDir, "state", "remote.json"),
+      JSON.stringify({
+        version: 4,
+        provider: "paseo",
+        manager: { pod_name: "pod-mgr", actor_id: "actor-mgr" },
+        targets: { "ws-test": { workspace_backend: { pod_name: "pod-ws", actor_id: "actor-ws" } } },
+      }),
+    );
+    return repo;
+  }
+
+  const readManifest = async (manifestPath: string) =>
+    JSON.parse(await readFile(manifestPath, "utf8")) as { campaigns?: Array<Record<string, string>> };
+
+  /** Fake backend that serves published documents by `<project>:<path>`. */
+  async function startDocumentBackend(documents: Map<string, string>) {
+    const seen: string[] = [];
+    const server = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://fake");
+      seen.push(`${req.method ?? "GET"} ${url.pathname}${url.search}`);
+      const send = (status: number, payload: unknown) => {
+        res.writeHead(status, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(payload));
+      };
+      const documentMatch = /\/projects\/([^/]+)\/documents$/.exec(url.pathname);
+      if (req.method === "GET" && documentMatch && url.pathname.startsWith(BACKEND)) {
+        const key = `${decodeURIComponent(documentMatch[1] ?? "")}:${url.searchParams.get("path") ?? ""}`;
+        const content = documents.get(key);
+        if (content === undefined) return send(404, { error: "not_found" });
+        return send(200, { document: { path: url.searchParams.get("path"), content } });
+      }
+      if (req.method === "GET" && url.pathname === `${MANAGER}/workspaces/ws-test`) {
+        return send(200, { workspace: { workspace_id: "ws-test", backend: { pod_name: "pod-ws", actor_id: "actor-ws" } } });
+      }
+      if (req.method === "GET" && url.pathname === BACKEND) {
+        return send(200, {
+          source: { actor_type: "reffyRemoteBackend", version: "v2" },
+          workspace: { workspace_id: "ws-test" },
+          stats: { document_count: documents.size },
+        });
+      }
+      if (req.method === "POST" && url.pathname.startsWith(`${MANAGER}/workspaces/`)) return send(200, { ok: true });
+      return send(404, { error: "not_found" });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    return {
+      endpoint: `http://127.0.0.1:${String(port)}`,
+      seen,
+      close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    };
+  }
+
+  function publishedDefinition(overrides: Record<string, unknown> = {}) {
+    return JSON.stringify({
+      version: 1,
+      name: "launch",
+      workspace_id: "ws-test",
+      orchestrator: "hub",
+      state: "active",
+      created_at: "2026-12-06T00:00:00.000Z",
+      goal: "Ship it",
+      participants: [
+        { project_id: "hub", role: "orchestrator" },
+        { project_id: "api", role: "service", depends_on: ["hub"] },
+      ],
+      milestones: [],
+      prefixes: { artifacts: "launch-" },
+      poll_interval_minutes: 10,
+      ...overrides,
+    });
+  }
+
+  it("init writes the definition and membership without a network request, and refuses a second init", async () => {
+    const repo = await campaignRepo("hub");
+    const first = await runCli(["campaign", "init", "launch", "--goal", "Ship it", "--workspace-id", "ws-test", "--output", "json"], repo.repoRoot);
+    expect(first.code).toBe(0);
+    const definition = JSON.parse(await readFile(path.join(repo.refsDir, "campaigns", "launch.json"), "utf8")) as Record<string, unknown>;
+    expect(definition).toMatchObject({ name: "launch", orchestrator: "hub", workspace_id: "ws-test", state: "active", goal: "Ship it" });
+    expect((await readManifest(repo.manifestPath)).campaigns).toEqual([{ name: "launch", workspace_id: "ws-test", orchestrator: "hub" }]);
+
+    const validate = await runCli(["validate"], repo.repoRoot);
+    expect(validate.code).toBe(0);
+    expect(validate.stdout).toContain("Campaigns valid: definitions=1 messages=0");
+
+    const second = await runCli(["campaign", "init", "launch", "--goal", "Again", "--workspace-id", "ws-test"], repo.repoRoot);
+    expect(second.code).not.toBe(0);
+    expect(second.stderr).toMatch(/already/);
+  });
+
+  it("join records the pointer when the published definition lists this project", async () => {
+    const paseo = await startDocumentBackend(new Map([["hub:.reffy/campaigns/launch.json", publishedDefinition()]]));
+    try {
+      const repo = await campaignRepo("api", paseo.endpoint);
+      const result = await runCli(["campaign", "join", "launch", "--orchestrator", "hub", "--workspace-id", "ws-test", "--output", "json"], repo.repoRoot);
+      expect(result.code).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({ status: "ok", subcommand: "join", role: "service" });
+      expect((await readManifest(repo.manifestPath)).campaigns).toEqual([{ name: "launch", workspace_id: "ws-test", orchestrator: "hub" }]);
+      expect(paseo.seen.every((line) => line.startsWith("GET "))).toBe(true);
+      expect((await runCli(["validate"], repo.repoRoot)).code).toBe(0);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it.each([
+    ["the definition is missing", new Map<string, string>(), /must create and publish the campaign first/],
+    ["this project is not listed", new Map([["hub:.reffy/campaigns/launch.json", publishedDefinition({ participants: [{ project_id: "hub", role: "orchestrator" }] })]]), /does not list api as a participant/],
+    ["another project is the orchestrator", new Map([["hub:.reffy/campaigns/launch.json", publishedDefinition({ orchestrator: "other" })]]), /names "other" as orchestrator/],
+    ["the campaign is closed", new Map([["hub:.reffy/campaigns/launch.json", publishedDefinition({ state: "closed", closed_at: "2026-12-06T01:00:00.000Z" })]]), /is closed/],
+  ])("join refuses when %s", async (_label, documents, pattern) => {
+    const paseo = await startDocumentBackend(documents);
+    try {
+      const repo = await campaignRepo("api", paseo.endpoint);
+      const result = await runCli(["campaign", "join", "launch", "--orchestrator", "hub", "--workspace-id", "ws-test"], repo.repoRoot);
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toMatch(pattern);
+      expect((await readManifest(repo.manifestPath)).campaigns).toBeUndefined();
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("message new numbers messages per sender and checks the kind's references", async () => {
+    const repo = await campaignRepo("hub");
+    expect((await runCli(["campaign", "init", "launch", "--goal", "Ship it", "--workspace-id", "ws-test"], repo.repoRoot)).code).toBe(0);
+    await writeFile(path.join(repo.artifactsDir, "launch-msg-hub-to-api-004-earlier.md"), "---\nkind: notice\n---\n# Earlier\n", "utf8");
+
+    const ask = await runCli(["campaign", "message", "new", "launch", "--to", "api", "--kind", "ask", "--slug", "grant-model", "--output", "json"], repo.repoRoot);
+    expect(ask.code).toBe(0);
+    const askFile = path.join(repo.artifactsDir, "launch-msg-hub-to-api-005-grant-model.md");
+    expect(await readFile(askFile, "utf8")).toMatch(/^---\nkind: ask\n---\n/);
+
+    const ack = await runCli([
+      "campaign", "message", "new", "launch", "--to", "all", "--kind", "ack", "--slug", "feed-ack",
+      "--contract-project", "api", "--contract-path", ".reffy/reffyspec/changes/x/design.md", "--contract-digest", `sha256:${"a".repeat(64)}`,
+    ], repo.repoRoot);
+    expect(ack.code).toBe(0);
+    expect(await readFile(path.join(repo.artifactsDir, "launch-msg-hub-to-all-006-feed-ack.md"), "utf8")).toContain("contract:");
+
+    const answer = await runCli(["campaign", "message", "new", "launch", "--to", "api", "--kind", "answer", "--slug", "no-ref"], repo.repoRoot);
+    expect(answer.code).not.toBe(0);
+    expect(answer.stderr).toMatch(/--replies-to/);
+
+    const badRef = await runCli(["campaign", "message", "new", "launch", "--to", "api", "--kind", "answer", "--slug", "bad", "--replies-to", "api-3"], repo.repoRoot);
+    expect(badRef.code).not.toBe(0);
+    expect(badRef.stderr).toMatch(/message reference/);
+
+    const unknown = await runCli(["campaign", "message", "new", "elsewhere", "--to", "api", "--kind", "ask", "--slug", "x"], repo.repoRoot);
+    expect(unknown.code).not.toBe(0);
+    expect(unknown.stderr).toMatch(/not in the manifest's campaigns/);
+
+    const validate = await runCli(["validate"], repo.repoRoot);
+    expect(validate.code).toBe(0);
+    expect(validate.stdout).toContain("Campaigns valid: definitions=1 messages=3");
+  });
+
+  it("close is reserved to the orchestrator and stops new messages", async () => {
+    const participant = await campaignRepo("api");
+    const manifest = JSON.parse(await readFile(participant.manifestPath, "utf8")) as Record<string, unknown>;
+    manifest.campaigns = [{ name: "launch", workspace_id: "ws-test", orchestrator: "hub" }];
+    await writeFile(participant.manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+    const refused = await runCli(["campaign", "close", "launch"], participant.repoRoot);
+    expect(refused.code).not.toBe(0);
+    expect(refused.stderr).toMatch(/orchestrator/);
+
+    const repo = await campaignRepo("hub");
+    expect((await runCli(["campaign", "init", "launch", "--goal", "Ship it", "--workspace-id", "ws-test"], repo.repoRoot)).code).toBe(0);
+    expect((await runCli(["campaign", "close", "launch"], repo.repoRoot)).code).toBe(0);
+    const definition = JSON.parse(await readFile(path.join(repo.refsDir, "campaigns", "launch.json"), "utf8")) as Record<string, unknown>;
+    expect(definition.state).toBe("closed");
+    expect(typeof definition.closed_at).toBe("string");
+    const after = await runCli(["campaign", "message", "new", "launch", "--to", "api", "--kind", "notice", "--slug", "late"], repo.repoRoot);
+    expect(after.code).not.toBe(0);
+    expect(after.stderr).toMatch(/closed/);
+    expect((await runCli(["validate"], repo.repoRoot)).code).toBe(0);
+  });
+
+  it("plan create --campaign writes the section and plan validate checks it", async () => {
+    const repo = await campaignRepo("hub");
+    const refused = await runCli(["plan", "create", "--change-id", "add-thing", "--title", "Add thing", "--campaign", "launch"], repo.repoRoot);
+    expect(refused.code).not.toBe(0);
+    expect(refused.stderr).toMatch(/not in the manifest's campaigns/);
+    await expect(access(path.join(repo.repoRoot, PLANNING_ROOT, "changes", "add-thing"))).rejects.toThrow();
+
+    expect((await runCli(["campaign", "init", "launch", "--goal", "Ship it", "--workspace-id", "ws-test"], repo.repoRoot)).code).toBe(0);
+    const created = await runCli(["plan", "create", "--change-id", "add-thing", "--title", "Add thing", "--campaign", "launch"], repo.repoRoot);
+    expect(created.code).toBe(0);
+    const proposalPath = path.join(repo.repoRoot, PLANNING_ROOT, "changes", "add-thing", "proposal.md");
+    expect(await readFile(proposalPath, "utf8")).toContain("\n## Campaign\nlaunch\n");
+    expect((await runCli(["plan", "validate", "add-thing"], repo.repoRoot)).code).toBe(0);
+
+    const proposal = await readFile(proposalPath, "utf8");
+    await writeFile(proposalPath, proposal.replace("\n## Campaign\nlaunch\n", "\n## Campaign\nlaunch\nother\n"), "utf8");
+    const twoNames = await runCli(["plan", "validate", "add-thing"], repo.repoRoot);
+    expect(twoNames.code).not.toBe(0);
+    expect(`${twoNames.stdout}${twoNames.stderr}`).toMatch(/Campaign/);
+
+    await writeFile(proposalPath, proposal.replace("\n## Campaign\nlaunch\n", "\n## Campaign\nelsewhere\n"), "utf8");
+    const unknown = await runCli(["plan", "validate", "add-thing"], repo.repoRoot);
+    expect(unknown.code).not.toBe(0);
+    expect(`${unknown.stdout}${unknown.stderr}`).toMatch(/elsewhere/);
+  });
+
+  it("leaves repositories without campaigns and reconstitution-style messages unchanged", async () => {
+    const repo = await campaignRepo("hub");
+    await writeFile(path.join(repo.artifactsDir, "reconstitution-msg-hub-to-all-001-kickoff.md"), "# Kickoff\n\nNo frontmatter.\n", "utf8");
+    expect((await runCli(["reindex"], repo.repoRoot)).code).toBe(0);
+    const validate = await runCli(["validate"], repo.repoRoot);
+    expect(validate.code).toBe(0);
+    expect(validate.stdout).not.toContain("Campaigns");
+    expect((await readManifest(repo.manifestPath)).campaigns).toBeUndefined();
+  });
+});

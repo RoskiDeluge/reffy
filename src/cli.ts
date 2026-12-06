@@ -11,6 +11,25 @@ import { ensureGitignoreEntries } from "./gitignore.js";
 import { archivePlanningChange } from "./plan-archive.js";
 import { createPlanScaffold } from "./plan.js";
 import { DEFAULT_PLANNING_RELATIVE_DIR, looksLikePlanningDir, resolveCanonicalPlanningPath } from "./planning-paths.js";
+import {
+  buildCampaignDefinition,
+  campaignDefinitionPath,
+  campaignDefinitionRemotePath,
+  isKebab,
+  isMessageRef,
+  MESSAGE_KINDS,
+  messageFilename,
+  nextMessageNumber,
+  readLocalDefinition,
+  renderMessage,
+  validateCampaignDefinition,
+  validateLocalCampaigns,
+  validateMessageFrontmatter,
+  writeLocalDefinition,
+  type CampaignDefinition,
+  type MessageFrontmatter,
+  type MessageKind,
+} from "./campaign.js";
 import { listPlanningChanges, showPlanningChange, validatePlanningChange } from "./plan-runtime.js";
 import {
   assertWorkspaceSummaryIdentity,
@@ -44,7 +63,7 @@ import {
   type ApplicationDescriptorInput,
   type ResolvedRemoteTarget,
 } from "./remote.js";
-import { DEFAULT_REFS_DIRNAME, detectWorkspaceState, looksLikeRefsDir } from "./refs-paths.js";
+import { DEFAULT_REFS_DIRNAME, detectWorkspaceState, looksLikeRefsDir, resolveRefsDir } from "./refs-paths.js";
 import {
   createSkill,
   discoverSkillsWithDiagnostics,
@@ -217,6 +236,16 @@ If none were used:
 ## Reffy References
 No Reffy references used.
 \`\`\`
+
+## Campaigns
+
+A campaign coordinates work across projects in a shared workspace. The orchestrator owns the definition at \`${refsDirName}/campaigns/<name>.json\`; each participant records a pointer in its manifest's \`campaigns\` array.
+
+- Orchestrator: \`reffy campaign init <name> --goal "<goal>"\`, edit the definition (participants, milestones), validate, then publish. \`reffy campaign close <name>\` ends it.
+- Participant: \`reffy campaign join <name> --orchestrator <project-id>\` after the orchestrator has published the definition.
+- Messages: write them with \`reffy campaign message new <name> --to <project-id|all> --kind <ask|answer|ack|correction|notice> --slug <slug>\`. The command assigns the number and frontmatter; do not number messages by hand, and never edit a published message. Send a correction instead.
+- Linked changes: \`reffy plan create --campaign <name>\` adds a \`## Campaign\` section to the proposal.
+- Loading these instructions does not authorize publishing; push only when the request calls for it.
 
 ## Artifact Conventions
 
@@ -439,6 +468,7 @@ type DiagramStringOptionKey = "theme" | "bg" | "fg" | "line" | "accent" | "muted
 interface PlanCliArgs {
   repoRoot: string;
   changeId: string;
+  campaign?: string;
   title?: string;
   artifactFilters: string[];
   includeAllArtifacts: boolean;
@@ -610,6 +640,7 @@ function usage(): string {
     "  spec       Inspect current specs from the ReffySpec layout.",
     "  skill      List, show, create, and validate Reffy skills under .reffy/skills.",
     "  remote     Link, publish, and inspect a Paseo-backed remote Reffy workspace.",
+    "  campaign   Define, join, and message cross-project campaigns.",
     "  diagram    Render Mermaid diagrams (supports SVG and ASCII).",
   ].join("\n");
 }
@@ -658,7 +689,7 @@ function skillUsage(): string {
 function planUsage(): string {
   return [
     "Usage:",
-    "  reffy plan create --change-id ID [--repo PATH] [--artifacts file1.md,file2.md|--all] [--title TEXT]",
+    "  reffy plan create --change-id ID [--repo PATH] [--artifacts file1.md,file2.md|--all] [--title TEXT] [--campaign NAME]",
     "  reffy plan validate <change-id> [--repo PATH] [--output text|json]",
     "  reffy plan list [--repo PATH] [--output text|json]",
     "  reffy plan show <change-id> [--repo PATH] [--output text|json]",
@@ -669,6 +700,7 @@ function planUsage(): string {
     "  --title TEXT       Human-readable proposal title",
     "  --artifacts LIST   Comma-separated artifact filenames or ids to link",
     "  --all              Use all indexed artifacts as planning inputs",
+    "  --campaign NAME    Name the campaign this change serves in a '## Campaign' section",
     "  --force            Overwrite an existing non-empty change directory",
   ].join("\n");
 }
@@ -872,6 +904,17 @@ function parsePlanArgs(argv: string[]): PlanCliArgs {
     }
     if (arg === "--all") {
       args.includeAllArtifacts = true;
+      continue;
+    }
+    if (arg === "--campaign") {
+      const value = argv[i + 1];
+      if (!value) throw new Error("--campaign requires a campaign name");
+      args.campaign = value;
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith("--campaign=")) {
+      args.campaign = arg.split("=", 2)[1] ?? "";
       continue;
     }
     if (arg === "--force") {
@@ -1464,6 +1507,252 @@ async function ensureResolvedTarget(
   };
 }
 
+function campaignUsage(): string {
+  return [
+    "Usage:",
+    "  reffy campaign init <name> --goal TEXT [--workspace-id ID] [--workplan .reffy/PATH] [--repo PATH] [--output text|json]",
+    "  reffy campaign join <name> --orchestrator PROJECT [--workspace-id ID] [--env-file PATH] [--repo PATH] [--output text|json]",
+    "  reffy campaign message new <name> --to PROJECT|all --kind KIND --slug SLUG [--title TEXT] [reference options] [--repo PATH] [--output text|json]",
+    "  reffy campaign close <name> [--repo PATH] [--output text|json]",
+    "",
+    "Options:",
+    "  --goal TEXT              One-sentence campaign goal (init).",
+    "  --workplan PATH          Path rooted at .reffy/ to the prose workplan (init).",
+    "  --orchestrator PROJECT   The campaign's orchestrator project (join). It must match the published definition.",
+    `  --kind KIND              Message kind: ${MESSAGE_KINDS.join(", ")}.`,
+    "  --replies-to REF         Message an answer settles, or any reply's thread (REF is project-id/NNN).",
+    "  --corrects REF           Message a correction replaces.",
+    "  --withdraws REF          One of your own asks that a notice withdraws.",
+    "  --contract-project ID    Project that publishes the acknowledged contract (ack).",
+    "  --contract-path PATH     Contract path rooted at .reffy/ (ack).",
+    "  --contract-digest SHA    sha256:<hex> digest of the acknowledged revision (ack).",
+    "",
+    "Only `join` reads the remote. The other commands work offline; publish with `reffy remote push`.",
+  ].join("\n");
+}
+
+const CAMPAIGN_VALUE_FLAGS = new Set([
+  "--repo", "--output", "--workspace-id", "--goal", "--workplan", "--orchestrator", "--to", "--kind", "--slug",
+  "--title", "--replies-to", "--corrects", "--withdraws", "--contract-project", "--contract-path",
+  "--contract-digest", "--env-file",
+]);
+
+function parseCampaignArgs(argv: string[]): { positionals: string[]; values: Map<string, string> } {
+  const positionals: string[] = [];
+  const values = new Map<string, string>();
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--json") continue;
+    if (arg.startsWith("--")) {
+      const [flag, inline] = arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
+      if (!CAMPAIGN_VALUE_FLAGS.has(flag)) throw new Error(`Unknown campaign option: ${flag}`);
+      const value = inline ?? argv[++i];
+      if (value === undefined || value === "") throw new Error(`${flag} requires a value`);
+      values.set(flag, value);
+      continue;
+    }
+    positionals.push(arg);
+  }
+  return { positionals, values };
+}
+
+async function requireCampaignName(name: string | undefined, verb: string): Promise<string> {
+  if (!name) throw new Error(`reffy campaign ${verb} requires a campaign name`);
+  if (!isKebab(name)) throw new Error(`Campaign name "${name}" must be kebab-case`);
+  return name;
+}
+
+async function runCampaignCommand(rest: string[]): Promise<number> {
+  const [subcommand, ...campaignArgs] = rest;
+  if (!subcommand || subcommand === "--help" || subcommand === "-h") {
+    console.error(campaignUsage());
+    return 1;
+  }
+  const output = parseOutputMode(campaignArgs);
+  const verb = subcommand === "message" ? `message ${campaignArgs[0] ?? ""}`.trim() : subcommand;
+  const report = (payload: Record<string, unknown>, lines: string[]): number => {
+    if (output === "json") printResult(output, { status: "ok", command: "campaign", subcommand: verb, ...payload });
+    else for (const line of lines) console.log(line);
+    return 0;
+  };
+
+  try {
+    const { positionals, values } = parseCampaignArgs(campaignArgs);
+    const repoRoot = values.has("--repo") ? path.resolve(values.get("--repo") as string) : discoverRepoRoot(process.cwd());
+    const store = new ReferencesStore(repoRoot);
+    const identity = await store.getWorkspaceIdentity();
+    const projectId = identity.project_id;
+    if (!projectId) throw new Error("Campaign commands need manifest.project_id. Run `reffy init` or set it in .reffy/manifest.json.");
+    const memberships = await store.getCampaignMemberships();
+
+    if (subcommand === "init") {
+      const name = await requireCampaignName(positionals[0], "init");
+      const goal = values.get("--goal")?.trim();
+      if (!goal) throw new Error("reffy campaign init requires --goal");
+      const workplan = values.get("--workplan");
+      if (workplan !== undefined && !workplan.startsWith(".reffy/")) throw new Error("--workplan must be a path rooted at .reffy/");
+      const workspaceId = resolveSelectedWorkspaceId(identity, values.get("--workspace-id"));
+      if (await readLocalDefinition(repoRoot, name) !== undefined) {
+        throw new Error(`Campaign "${name}" already exists at ${campaignDefinitionPath(repoRoot, name)}; its orchestrator is fixed at creation.`);
+      }
+      if (memberships.some((entry) => entry.name === name)) {
+        throw new Error(`The manifest already records campaign "${name}"`);
+      }
+      const definition = buildCampaignDefinition({ name, workspaceId, orchestrator: projectId, goal, workplan, now: new Date().toISOString() });
+      const definitionPath = await writeLocalDefinition(repoRoot, definition);
+      await store.addCampaignMembership({ name, workspace_id: workspaceId, orchestrator: projectId });
+      return report({ campaign: name, definition_path: definitionPath, orchestrator: projectId, workspace_id: workspaceId }, [
+        `Created campaign "${name}" with ${projectId} as orchestrator`,
+        `Definition: ${definitionPath}`,
+        "Add participants and milestones to the definition, run `reffy validate`, then publish with `reffy remote push`.",
+      ]);
+    }
+
+    if (subcommand === "join") {
+      const name = await requireCampaignName(positionals[0], "join");
+      const orchestrator = values.get("--orchestrator");
+      if (!orchestrator || !isKebab(orchestrator)) throw new Error("reffy campaign join requires --orchestrator <project-id>");
+      if (orchestrator === projectId) throw new Error("This project is the orchestrator; use `reffy campaign init` instead.");
+      if (memberships.some((entry) => entry.name === name)) throw new Error(`The manifest already records campaign "${name}"`);
+
+      const remoteArgs: RemoteCliArgs = {
+        repoRoot, workspaceId: values.get("--workspace-id"), projectId: orchestrator, envFile: values.get("--env-file"),
+        provision: false, create: false, resolve: false, yes: false, dryRun: false, prune: false, force: false,
+      };
+      const context = await resolveRemoteContext(remoteArgs);
+      const endpoint = resolvePaseoEndpoint(remoteArgs);
+      const token = resolvePaseoToken({ required: true }) as string;
+      const { target } = await ensureResolvedTarget(remoteArgs, context, { endpoint, token, deferPersistence: true });
+      const backend = new PaseoWorkspaceBackendClient(target.endpoint, target.workspace_backend, token);
+      const remotePath = campaignDefinitionRemotePath(name);
+      let document;
+      try {
+        document = await backend.getProjectDocument(orchestrator, remotePath);
+      } catch (error) {
+        if (error instanceof RemoteHttpError && error.status === 404) {
+          throw new Error(
+            `No campaign definition at ${remotePath} in ${context.workspaceId} / ${orchestrator}. The orchestrator must create and publish the campaign first.`,
+            { cause: error },
+          );
+        }
+        throw error;
+      }
+      const content = document.document?.content;
+      if (typeof content !== "string") {
+        throw new Error(`No campaign definition at ${remotePath} in ${context.workspaceId} / ${orchestrator}. The orchestrator must create and publish the campaign first.`);
+      }
+      let raw: unknown;
+      try {
+        raw = JSON.parse(content) as unknown;
+      } catch {
+        throw new Error(`The published definition at ${remotePath} is not valid JSON; ask ${orchestrator} to fix it.`);
+      }
+      const problems = validateCampaignDefinition(raw, { name });
+      if (problems.length > 0) throw new Error(`The published definition is invalid:\n${problems.map((p) => `- ${p}`).join("\n")}`);
+      const definition = raw as CampaignDefinition;
+      if (definition.orchestrator !== orchestrator) {
+        throw new Error(`The published definition names "${definition.orchestrator}" as orchestrator, not "${orchestrator}".`);
+      }
+      if (definition.workspace_id !== context.workspaceId) {
+        throw new Error(`Campaign "${name}" belongs to workspace "${definition.workspace_id}", not "${context.workspaceId}".`);
+      }
+      if (definition.state !== "active") throw new Error(`Campaign "${name}" is closed.`);
+      const participant = definition.participants.find((entry) => entry.project_id === projectId);
+      if (!participant) {
+        throw new Error(`Campaign "${name}" does not list ${projectId} as a participant. Ask ${orchestrator} to add it to the definition and republish.`);
+      }
+      await store.addCampaignMembership({ name, workspace_id: context.workspaceId, orchestrator });
+      return report({ campaign: name, orchestrator, workspace_id: context.workspaceId, role: participant.role }, [
+        `Joined campaign "${name}" (orchestrator ${orchestrator}, workspace ${context.workspaceId})`,
+        `Role: ${participant.role}`,
+      ]);
+    }
+
+    if (subcommand === "message") {
+      if (positionals[0] !== "new") throw new Error("reffy campaign message requires the subcommand: new");
+      const name = await requireCampaignName(positionals[1], "message new");
+      const membership = memberships.find((entry) => entry.name === name);
+      if (!membership) throw new Error(`Campaign "${name}" is not in the manifest's campaigns. Run \`reffy campaign join\` first.`);
+      const local = await readLocalDefinition(repoRoot, name) as CampaignDefinition | undefined;
+      if (local?.state === "closed") throw new Error(`Campaign "${name}" is closed.`);
+
+      const to = values.get("--to");
+      if (!to || (to !== "all" && !isKebab(to))) throw new Error("--to must be a kebab-case project id or all");
+      const kind = values.get("--kind") as MessageKind | undefined;
+      if (!kind || !(MESSAGE_KINDS as readonly string[]).includes(kind)) throw new Error(`--kind must be one of: ${MESSAGE_KINDS.join(", ")}`);
+      const slug = values.get("--slug");
+      if (!slug || !isKebab(slug)) throw new Error("--slug must be kebab-case");
+
+      const frontmatter: MessageFrontmatter = { kind };
+      for (const [flag, key] of [["--replies-to", "replies_to"], ["--corrects", "corrects"], ["--withdraws", "withdraws"]] as const) {
+        const value = values.get(flag);
+        if (value === undefined) continue;
+        if (!isMessageRef(value)) throw new Error(`${flag} must be a message reference like project-id/001`);
+        frontmatter[key] = value;
+      }
+      if (kind === "answer" && !frontmatter.replies_to) throw new Error("An answer needs --replies-to naming the ask it settles");
+      if (kind === "correction" && !frontmatter.corrects) throw new Error("A correction needs --corrects naming the message it replaces");
+      if (frontmatter.corrects && kind !== "correction") throw new Error("--corrects only applies to a correction");
+      if (frontmatter.withdraws) {
+        if (kind !== "notice") throw new Error("--withdraws only applies to a notice");
+        if (!frontmatter.withdraws.startsWith(`${projectId}/`)) throw new Error("--withdraws must name one of your own asks");
+      }
+      const contractValues = ["--contract-project", "--contract-path", "--contract-digest"].map((flag) => values.get(flag));
+      if (kind === "ack") {
+        const [project, contractPath, digest] = contractValues;
+        if (!project || !contractPath || !digest) {
+          throw new Error("An ack needs --contract-project, --contract-path, and --contract-digest");
+        }
+        frontmatter.contract = { project, path: contractPath, digest };
+      } else if (contractValues.some((value) => value !== undefined)) {
+        throw new Error("Contract options only apply to an ack");
+      }
+
+      const artifactsDir = path.join(resolveRefsDir(repoRoot), "artifacts");
+      const seq = await nextMessageNumber(artifactsDir, name, projectId);
+      const filename = messageFilename(name, { from: projectId, to, seq, slug });
+      const title = values.get("--title") ?? slug.split("-").map((part, index) => (index === 0 ? part.charAt(0).toUpperCase() + part.slice(1) : part)).join(" ");
+      const content = renderMessage({ campaign: name, from: projectId, to, title, frontmatter, date: new Date().toISOString().slice(0, 10) });
+      const checked = validateMessageFrontmatter(content, projectId);
+      if (checked.errors.length > 0) throw new Error(`Message would be invalid: ${checked.errors.join("; ")}`);
+      const filePath = path.join(artifactsDir, filename);
+      await fs.mkdir(artifactsDir, { recursive: true });
+      await fs.writeFile(filePath, content, { encoding: "utf8", flag: "wx" });
+      await store.reindexArtifacts();
+      return report({ campaign: name, path: filePath, filename, reference: `${projectId}/${String(seq).padStart(3, "0")}`, kind }, [
+        `Wrote ${filePath}`,
+        `Reference: ${projectId}/${String(seq).padStart(3, "0")}`,
+        "Write the body, run `reffy validate`, then publish with `reffy remote push`.",
+      ]);
+    }
+
+    if (subcommand === "close") {
+      const name = await requireCampaignName(positionals[0], "close");
+      const raw = await readLocalDefinition(repoRoot, name);
+      if (raw === undefined) throw new Error(`Only the orchestrator can close campaign "${name}"; this project has no definition for it.`);
+      const problems = validateCampaignDefinition(raw, { name, orchestrator: projectId, workspaceIds: identity.workspace_ids });
+      if (problems.length > 0) throw new Error(`The local definition is invalid:\n${problems.map((p) => `- ${p}`).join("\n")}`);
+      const definition = raw as CampaignDefinition;
+      if (definition.state === "closed") throw new Error(`Campaign "${name}" is already closed.`);
+      definition.state = "closed";
+      definition.closed_at = new Date().toISOString();
+      const definitionPath = await writeLocalDefinition(repoRoot, definition);
+      return report({ campaign: name, definition_path: definitionPath, closed_at: definition.closed_at }, [
+        `Closed campaign "${name}"`,
+        "Messages and other campaign documents stay in place. Publish with `reffy remote push`.",
+      ]);
+    }
+
+    throw new Error(`Unknown campaign subcommand: ${subcommand}`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const decorated = decorateRemoteError(error, message);
+    if (output === "json") printResult(output, { status: "error", command: "campaign", subcommand: verb, error: decorated });
+    else console.error(decorated);
+    return 1;
+  }
+}
+
 async function main(): Promise<number> {
   const [, , command, ...rest] = process.argv;
 
@@ -1518,6 +1807,10 @@ async function main(): Promise<number> {
       process.stdout.write("\n");
     }
     return 0;
+  }
+
+  if (command === "campaign") {
+    return await runCampaignCommand(rest);
   }
 
   if (command === "remote") {
@@ -2197,12 +2490,22 @@ async function main(): Promise<number> {
         return 1;
       }
 
+      if (parsed.campaign !== undefined) {
+        const memberships = await store.getCampaignMemberships();
+        if (!memberships.some((entry) => entry.name === parsed.campaign)) {
+          throw new Error(
+            `Campaign "${parsed.campaign}" is not in the manifest's campaigns. Run \`reffy campaign init\` or \`reffy campaign join\` first.`,
+          );
+        }
+      }
+
       const result = await createPlanScaffold(store, {
         changeId: parsed.changeId,
         title: parsed.title,
         artifactFilters: parsed.artifactFilters,
         includeAllArtifacts: parsed.includeAllArtifacts,
         overwrite: parsed.overwrite,
+        campaign: parsed.campaign,
       });
       const payload = { status: "ok", command: "plan", subcommand: "create", ...result };
       if (output === "json") {
@@ -2572,19 +2875,31 @@ async function main(): Promise<number> {
     const store = new ReferencesStore(repoRoot);
     const result = await store.validateManifest();
     const skills = await validateSkills(repoRoot);
-    const ok = result.ok && skills.ok;
+    const identity = await store.getWorkspaceIdentity();
+    const campaigns = await validateLocalCampaigns(repoRoot, {
+      ...identity,
+      campaigns: await store.getCampaignMemberships(),
+    });
+    const hasCampaigns = campaigns.definition_count > 0 || (await store.getCampaignMemberships()).length > 0;
+    const ok = result.ok && skills.ok && campaigns.ok;
     if (output !== "json") for (const warning of skills.warnings) console.error(`warn: ${warning.skill}: ${warning.message}`);
     const payload = {
       status: ok ? "ok" : "error",
       command: "validate",
       ...result,
       skills: { ...skills, mode: "compatibility" },
+      campaigns,
     };
     if (output === "json") {
       printResult(output, payload);
     } else if (ok) {
       console.log(`Manifest valid: artifacts=${String(result.artifact_count)}`);
       console.log(`Skills valid: skills=${String(skills.skill_count)}`);
+      if (hasCampaigns) {
+        console.log(
+          `Campaigns valid: definitions=${String(campaigns.definition_count)} messages=${String(campaigns.message_count)}`,
+        );
+      }
       if (result.warnings.length > 0) {
         for (const warning of result.warnings) {
           console.log(`warn: ${warning}`);
@@ -2604,6 +2919,12 @@ async function main(): Promise<number> {
         console.error(`Skills invalid: ${String(skills.issues.length)} issue(s)`);
         for (const issue of skills.issues) {
           console.error(`error: ${issue.skill}${issue.field ? ` (${issue.field})` : ""}: ${issue.message}`);
+        }
+      }
+      if (!campaigns.ok) {
+        console.error(`Campaigns invalid: ${String(campaigns.errors.length)} error(s)`);
+        for (const error of campaigns.errors) {
+          console.error(`error: ${error}`);
         }
       }
     }

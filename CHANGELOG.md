@@ -13,9 +13,15 @@ Earlier releases are available in the [GitHub release history](https://github.co
 
 ### Added
 - `reffy remote changes` reads the workspace change feed: content changes and deletes after a cursor, across every project by default, narrowed with `--project-id` or `--prefix`, and paged with `--limit`. Without `--since` it prints the current cursor. It writes nothing locally or remotely. It requires a Paseo backend with the change feed (paseo-core `reconstitute-workspace-change-feed`); older backends get an explanatory error.
+- Campaigns: a cross-project coordination primitive for a shared workspace.
+  - `reffy campaign init <name>` creates `.reffy/campaigns/<name>.json`, owned by the orchestrator, and records the campaign in the manifest. `reffy campaign close <name>` closes it.
+  - `reffy campaign join <name> --orchestrator <project>` reads the orchestrator's published definition and records a `campaigns` pointer in the participant's manifest once the definition lists the project.
+  - `reffy campaign message new <name>` writes `<name>-msg-<from>-to-<to>-<NNN>-<slug>.md` with the next number from the local tree and YAML frontmatter of kind `ask`, `answer`, `ack`, `correction`, or `notice`, with the references each kind needs.
+  - `reffy plan create --campaign <name>` adds a `## Campaign` section to the proposal, and `reffy plan validate` checks it.
+  - `reffy validate` checks campaign definitions, manifest entries, and this project's campaign messages. Repositories without campaigns and messages of campaigns the project does not belong to are unaffected.
 
 ### Upgrading
-- Run `reffy init` in each project to refresh the `sync-remote` skill.
+- Run `reffy init` in each project to refresh the `sync-remote` skill and the managed instructions, which now describe campaigns.
 
 ## [1.12.2] - 2026-11-25
 

@@ -17,6 +17,8 @@ export interface CreatePlanInput {
   artifactFilters?: string[];
   includeAllArtifacts?: boolean;
   overwrite?: boolean;
+  /** Campaign this change serves, written as a `## Campaign` section. The caller checks membership. */
+  campaign?: string;
 }
 
 export interface CreatePlanResult {
@@ -192,7 +194,12 @@ async function loadArtifactPlanningInputs(store: StoreLike, artifacts: Artifact[
   return inputs;
 }
 
-function buildProposal(title: string, capabilityId: string, artifactInputs: ArtifactPlanningInput[]): string {
+function buildProposal(
+  title: string,
+  capabilityId: string,
+  artifactInputs: ArtifactPlanningInput[],
+  campaign?: string,
+): string {
   const signals = collectSignals(artifactInputs);
   const references =
     artifactInputs.length === 0
@@ -212,7 +219,7 @@ ${buildWhyText(signals, artifactInputs.length)}
 ${changeBullets}
 
 ${buildImpactText(capabilityId, signals)}
-
+${campaign ? `\n## Campaign\n${campaign}\n` : ""}
 ## Supersedes
 _Optional. If this change reverses or replaces the direction of a prior change (a pivot, deprecation, or wind-down), name the prior change-id(s) here, e.g. \`- add-old-direction\`. Leave as "None" otherwise. The spec delta remains the authoritative record of what changed; this is a navigational pointer._
 None
@@ -345,7 +352,7 @@ export async function createPlanScaffold(store: StoreLike, input: CreatePlanInpu
   const files = [
     {
       rel: path.join(DEFAULT_PLANNING_RELATIVE_DIR, "changes", changeId, "proposal.md"),
-      content: buildProposal(title, capabilityId, artifactInputs),
+      content: buildProposal(title, capabilityId, artifactInputs, input.campaign),
     },
     {
       rel: path.join(DEFAULT_PLANNING_RELATIVE_DIR, "changes", changeId, "tasks.md"),

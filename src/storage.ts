@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { createManifest, inferArtifactType, normalizeManifest, validateManifest } from "./manifest.js";
 import { resolveRefsDir } from "./refs-paths.js";
-import type { Artifact, Manifest } from "./types.js";
+import type { Artifact, CampaignMembership, Manifest } from "./types.js";
 
 function utcNow(): string {
   return new Date().toISOString();
@@ -69,6 +69,23 @@ export class ReferencesStore {
       project_id: manifest.project_id,
       workspace_ids: manifest.workspace_ids ? [...manifest.workspace_ids] : undefined,
     };
+  }
+
+  public async getCampaignMemberships(): Promise<CampaignMembership[]> {
+    const manifest = await this.readManifest();
+    return Array.isArray(manifest.campaigns) ? manifest.campaigns.map((entry) => ({ ...entry })) : [];
+  }
+
+  /** Record a campaign membership. Fails when the manifest already has an entry with that name. */
+  public async addCampaignMembership(entry: CampaignMembership): Promise<void> {
+    const manifest = await this.readManifest();
+    const campaigns = Array.isArray(manifest.campaigns) ? manifest.campaigns : [];
+    if (campaigns.some((existing) => existing.name === entry.name)) {
+      throw new Error(`The manifest already records campaign "${entry.name}"`);
+    }
+    manifest.campaigns = [...campaigns, entry];
+    manifest.updated_at = utcNow();
+    await this.writeManifest(manifest);
   }
 
   public async getArtifact(artifactId: string): Promise<Artifact | null> {

@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { lookup as mimeLookup } from "mime-types";
 
-import type { Artifact, Manifest } from "./types.js";
+import type { Artifact, CampaignMembership, Manifest } from "./types.js";
 
 export const MANIFEST_VERSION = 1;
 
@@ -142,6 +142,8 @@ export function normalizeManifest(raw: unknown, repoRoot: string): Manifest {
     updated_at: typeof raw.updated_at === "string" ? raw.updated_at : now,
     project_id: typeof raw.project_id === "string" ? raw.project_id : defaults.project_id,
     workspace_ids: workspaceIds,
+    // Preserved verbatim so rewrites never drop memberships; validation reports malformed entries.
+    ...(Array.isArray(raw.campaigns) ? { campaigns: raw.campaigns as CampaignMembership[] } : {}),
     artifacts,
   };
 }
@@ -217,6 +219,35 @@ function validateArtifactShape(value: unknown, index: number, errors: string[]):
   return true;
 }
 
+function validateCampaignMemberships(value: unknown, workspaceIds: unknown, errors: string[]): void {
+  if (!Array.isArray(value)) {
+    errors.push("campaigns must be an array when provided");
+    return;
+  }
+  const known = Array.isArray(workspaceIds) ? workspaceIds : [];
+  const seen = new Set<string>();
+  value.forEach((entry, index) => {
+    const at = `campaigns[${String(index)}]`;
+    if (!isObject(entry)) {
+      errors.push(`${at} must be an object with name, workspace_id, and orchestrator`);
+      return;
+    }
+    for (const key of ["name", "workspace_id", "orchestrator"] as const) {
+      if (!isWorkspaceId(entry[key])) errors.push(`${at}.${key} must be a non-empty kebab-case string`);
+    }
+    for (const key of Object.keys(entry)) {
+      if (!["name", "workspace_id", "orchestrator"].includes(key)) errors.push(`${at} has unknown field "${key}"`);
+    }
+    if (typeof entry.name === "string") {
+      if (seen.has(entry.name)) errors.push(`${at} duplicates campaign "${entry.name}"`);
+      seen.add(entry.name);
+    }
+    if (typeof entry.workspace_id === "string" && !known.includes(entry.workspace_id)) {
+      errors.push(`${at} names workspace "${entry.workspace_id}", which is not one of workspace_ids`);
+    }
+  });
+}
+
 export async function validateManifest(manifestPath: string, artifactsDir: string): Promise<ManifestValidationResult> {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -274,6 +305,9 @@ export async function validateManifest(manifestPath: string, artifactsDir: strin
     } else if (raw.workspace_ids === undefined) {
       warnings.push("workspace_name is deprecated; migrate to workspace_ids");
     }
+  }
+  if (raw.campaigns !== undefined) {
+    validateCampaignMemberships(raw.campaigns, raw.workspace_ids, errors);
   }
   if (!Array.isArray(raw.artifacts)) {
     errors.push("artifacts must be an array");
