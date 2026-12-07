@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-03-19T23:54:59.641Z",
-  "updated_at": "2026-12-07T09:09:55.899Z",
+  "updated_at": "2026-12-07T18:28:05.069Z",
   "project_id": "reffy",
   "workspace_ids": [
     "nuveris-v1"
@@ -807,6 +807,39 @@
         ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/design.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/specs/artifact-planning/spec.md"
       ]
+    },
+    {
+      "id": "0002f4b2-9542-4337-a201-c91a6eecf4ab",
+      "name": "reconstitution msg reffy to paseo core 005 change feed go ahead",
+      "filename": "reconstitution-msg-reffy-to-paseo-core-005-change-feed-go-ahead.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 2397,
+      "tags": [],
+      "created_at": "2026-12-07T18:25:23.714Z",
+      "updated_at": "2026-12-07T18:25:23.714Z"
+    },
+    {
+      "id": "ff7a8403-428e-4aa3-afc9-d58bb08d5d99",
+      "name": "campaign watcher and spirit design",
+      "filename": "campaign-watcher-and-spirit-design.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 17914,
+      "tags": [],
+      "created_at": "2026-12-07T18:28:05.067Z",
+      "updated_at": "2026-12-07T18:28:05.067Z"
+    },
+    {
+      "id": "b591f596-397f-4a19-bcab-0c2bca78d8bd",
+      "name": "reconstitution msg reffy to nuveris 006 change feed authorized",
+      "filename": "reconstitution-msg-reffy-to-nuveris-006-change-feed-authorized.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 1443,
+      "tags": [],
+      "created_at": "2026-12-07T18:28:05.068Z",
+      "updated_at": "2026-12-07T18:28:05.068Z"
     }
   ]
 }
