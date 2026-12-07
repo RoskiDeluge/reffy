@@ -19,4 +19,4 @@
 ## 5. Verification
 - [x] 5.1 Run `pnpm check`, `pnpm build`, and `pnpm test`.
 - [x] 5.2 Run `reffy plan validate add-remote-change-feed`.
-- [ ] 5.3 Once paseo-core's feed is deployed, read the live feed for `nuveris-v1` and confirm that a push of an unchanged tree adds no entries and a single edit adds one.
+- [x] 5.3 Once paseo-core's feed is deployed, read the live feed for `nuveris-v1` and confirm that a push of an unchanged tree adds no entries and a single edit adds one.
