@@ -39,8 +39,8 @@ describe("standard skill CLI", () => {
     const exported = await cli(repoRoot, "export", "--target", "agents", "--output", "json");
     expect(exported.code).toBe(0);
     const written = JSON.parse(exported.stdout).written as string[];
-    expect(written).toHaveLength(9);
-    expect(written).toEqual(expect.arrayContaining(["spirit/SKILL.md", "spirit/spirit.md"]));
+    expect(written).toHaveLength(10);
+    expect(written).toEqual(expect.arrayContaining(["spirit/SKILL.md", "spirit/spirit.md", "watcher/SKILL.md"]));
     const repeat = await cli(repoRoot, "export", "--target=agents", "--output=json");
     expect(JSON.parse(repeat.stdout).written).toEqual([]);
     const file = path.join(repoRoot, ".agents/skills/create-change/SKILL.md");

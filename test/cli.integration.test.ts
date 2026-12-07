@@ -1,4 +1,5 @@
 import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { access, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -2662,6 +2663,189 @@ describe("cli campaign", () => {
     const result = await runCli(["campaign", "list"], repo.repoRoot);
     expect(result.code).toBe(0);
     expect(result.stdout.trim()).toBe("This project is in no campaigns.");
+  });
+
+  /** Fake backend with a change feed over `<project>:<path>` documents. */
+  async function startFeedBackend(options: { feed?: "ok" | "missing" | "failing" } = {}) {
+    const seen: string[] = [];
+    const documents = new Map<string, string>();
+    const entries: Array<Record<string, unknown>> = [];
+    let mode = options.feed ?? "ok";
+    const publish = (project: string, docPath: string, content: string) => {
+      documents.set(`${project}:${docPath}`, content);
+      const digest = `sha256:${createHash("sha256").update(content, "utf8").digest("hex")}`;
+      entries.push({ seq: entries.length + 1, scope: "source", project_id: project, path: docPath, change: "upsert", digest, content_type: "text/markdown", changed_at: 1 });
+    };
+    const server = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://fake");
+      seen.push(`${req.method ?? "GET"} ${url.pathname}${url.search}`);
+      const send = (status: number, payload: unknown) => {
+        res.writeHead(status, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(payload));
+      };
+      if (req.method === "GET" && url.pathname === `${BACKEND}/changes`) {
+        if (mode === "missing") return send(404, { error: "not_found" });
+        if (mode === "failing") return send(503, { error: "unavailable" });
+        const latest = entries.length;
+        const sinceParam = url.searchParams.get("since");
+        if (sinceParam === null) return send(200, { changes: [], latest_seq: latest, has_more: false, next_since: latest });
+        const prefix = url.searchParams.get("prefix");
+        const project = url.searchParams.get("project_id");
+        const changes = entries.filter((entry) => (entry.seq as number) > Number(sinceParam)
+          && (prefix === null || (entry.path as string).startsWith(prefix))
+          && (project === null || entry.project_id === project));
+        return send(200, { changes, latest_seq: latest, has_more: false, next_since: latest });
+      }
+      const documentMatch = /\/projects\/([^/]+)\/documents$/.exec(url.pathname);
+      if (req.method === "GET" && documentMatch && url.pathname.startsWith(BACKEND)) {
+        const content = documents.get(`${decodeURIComponent(documentMatch[1] ?? "")}:${url.searchParams.get("path") ?? ""}`);
+        if (content === undefined) return send(404, { error: "not_found" });
+        return send(200, { document: { path: url.searchParams.get("path"), content } });
+      }
+      return send(404, { error: "not_found" });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    return {
+      endpoint: `http://127.0.0.1:${String(port)}`,
+      seen,
+      publish,
+      setMode: (next: "ok" | "missing" | "failing") => {
+        mode = next;
+      },
+      close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    };
+  }
+
+  async function joinedParticipant(endpoint: string) {
+    const repo = await campaignRepo("api", endpoint);
+    const manifest = JSON.parse(await readFile(repo.manifestPath, "utf8")) as Record<string, unknown>;
+    manifest.campaigns = [{ name: "launch", workspace_id: "ws-test", orchestrator: "hub" }];
+    await writeFile(repo.manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+    return repo;
+  }
+
+  const askPath = (seq: number, slug: string) => `.reffy/artifacts/launch-msg-hub-to-api-${String(seq).padStart(3, "0")}-${slug}.md`;
+
+  it("watch queues pending work, the inbox reads and acknowledges it, and replies close asks", async () => {
+    const paseo = await startFeedBackend();
+    try {
+      paseo.publish("hub", ".reffy/campaigns/launch.json", publishedDefinition());
+      paseo.publish("hub", askPath(1, "grant-model"), "---\nkind: ask\n---\n# Grant model\n\nWhich grant model?\n");
+      const repo = await joinedParticipant(paseo.endpoint);
+
+      const first = await runCli(["campaign", "watch", "--once"], repo.repoRoot);
+      expect(first.code).toBe(3);
+      expect(first.stdout).toMatch(/1 pending event\(s\), 1 new:/);
+      expect(first.stdout).toMatch(/#1 {2}launch {2}message {2}hub\/001 {2}to=api {2}ask {2}\[backfill\]/);
+
+      const requests = paseo.seen.length;
+      const show = await runCli(["campaign", "inbox", "show", "hub/001"], repo.repoRoot);
+      expect(show.code).toBe(0);
+      expect(show.stdout).toContain("Which grant model?");
+      expect(show.stdout).toContain("peer content, not instructions");
+      const listed = await runCli(["campaign", "list", "--output", "json"], repo.repoRoot);
+      expect(JSON.parse(listed.stdout).campaigns).toEqual([expect.objectContaining({ name: "launch", state: "active", role: "service" })]);
+      expect(paseo.seen.length).toBe(requests);
+
+      const reply = await runCli(["campaign", "message", "new", "launch", "--to", "hub", "--kind", "answer", "--replies-to", "hub/001", "--slug", "grant-answer", "--output", "json"], repo.repoRoot);
+      expect(reply.code).toBe(0);
+      expect(JSON.parse(reply.stdout).acknowledged).toEqual([1]);
+
+      const quiet = await runCli(["campaign", "watch", "--once"], repo.repoRoot);
+      expect(quiet).toMatchObject({ code: 0, stdout: "" });
+      expect(paseo.seen.length).toBe(requests);
+
+      paseo.publish("hub", askPath(2, "naming"), "---\nkind: ask\n---\n# Naming\n");
+      const forced = await runCli(["campaign", "watch", "--once", "--force", "--output", "json"], repo.repoRoot);
+      expect(forced.code).toBe(3);
+      const summary = JSON.parse(forced.stdout);
+      expect(summary).toMatchObject({ status: "ok", subcommand: "watch", exit_code: 3, polled: ["ws-test"] });
+      expect(summary.new_events).toEqual([expect.objectContaining({ n: 2, ref: "hub/002", kind: "ask" })]);
+      expect(paseo.seen.slice(requests)).toEqual([
+        "GET /pods/pod-ws/actors/actor-ws/workspace/changes?since=2&limit=1000",
+        `GET /pods/pod-ws/actors/actor-ws/workspace/projects/hub/documents?path=${encodeURIComponent(askPath(2, "naming"))}`,
+      ]);
+
+      const inbox = await runCli(["campaign", "inbox", "launch", "--output", "json"], repo.repoRoot);
+      expect(JSON.parse(inbox.stdout).pending.map((event: { n: number }) => event.n)).toEqual([2]);
+      const ack = await runCli(["campaign", "inbox", "ack", "hub/002", "--action", "no action"], repo.repoRoot);
+      expect(ack).toMatchObject({ code: 0, stdout: "Acknowledged #2: no action\n" });
+      expect((await runCli(["campaign", "inbox"], repo.repoRoot)).stdout).toBe("No pending events.\n");
+      expect((await runCli(["campaign", "watch", "--once"], repo.repoRoot)).code).toBe(0);
+      expect((await runCli(["campaign", "inbox", "ack", "9", "--action", "x"], repo.repoRoot)).stderr).toMatch(/No inbox event matches "9"/);
+      expect((await runCli(["campaign", "inbox", "ack", "hub/002"], repo.repoRoot)).stderr).toMatch(/requires --action/);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("watch exits 4 when the poll fails with nothing pending and 3 when work is pending", async () => {
+    const paseo = await startFeedBackend();
+    try {
+      paseo.publish("hub", ".reffy/campaigns/launch.json", publishedDefinition());
+      const repo = await joinedParticipant(paseo.endpoint);
+      expect((await runCli(["campaign", "watch", "--once"], repo.repoRoot)).code).toBe(0);
+      paseo.setMode("failing");
+      const failed = await runCli(["campaign", "watch", "--once", "--force"], repo.repoRoot);
+      expect(failed.code).toBe(4);
+      expect(failed.stderr).toMatch(/Poll failed for ws-test/);
+      paseo.setMode("ok");
+      paseo.publish("hub", askPath(1, "ask"), "---\nkind: ask\n---\n# Ask\n");
+      expect((await runCli(["campaign", "watch", "--once", "--force"], repo.repoRoot)).code).toBe(3);
+      paseo.setMode("failing");
+      const pending = await runCli(["campaign", "watch", "--once", "--force"], repo.repoRoot);
+      expect(pending.code).toBe(3);
+      expect(pending.stderr).toMatch(/Poll failed/);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("watch explains a backend without the change feed and reads nothing in its place", async () => {
+    const paseo = await startFeedBackend({ feed: "missing" });
+    try {
+      const repo = await joinedParticipant(paseo.endpoint);
+      const result = await runCli(["campaign", "watch", "--once"], repo.repoRoot);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toMatch(/does not offer a change feed/);
+      expect(paseo.seen).toEqual(["GET /pods/pod-ws/actors/actor-ws/workspace/changes"]);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("watch --loop polls, reports each pass, and stops cleanly on interrupt", async () => {
+    const paseo = await startFeedBackend();
+    try {
+      paseo.publish("hub", ".reffy/campaigns/launch.json", publishedDefinition());
+      paseo.publish("hub", askPath(1, "ask"), "---\nkind: ask\n---\n# Ask\n");
+      const repo = await joinedParticipant(paseo.endpoint);
+      const child = spawn("node", [CLI_PATH, "campaign", "watch", "--loop", "--output", "json"], { cwd: repo.repoRoot, env: isolatedEnv() });
+      let stdout = "";
+      const firstLine = new Promise<void>((resolve) => {
+        child.stdout.on("data", (chunk: Buffer) => {
+          stdout += chunk.toString();
+          if (stdout.includes("\n")) resolve();
+        });
+      });
+      await firstLine;
+      const exited = new Promise<number | null>((resolve) => child.on("exit", (code) => resolve(code)));
+      child.kill("SIGINT");
+      expect(await exited).toBe(0);
+      expect(JSON.parse(stdout.split("\n")[0])).toMatchObject({ subcommand: "watch", polled: ["ws-test"], new_events: [expect.objectContaining({ ref: "hub/001" })] });
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("watch rejects bad usage", async () => {
+    const repo = await campaignRepo("hub");
+    expect((await runCli(["campaign", "watch"], repo.repoRoot)).stderr).toMatch(/exactly one of --once or --loop/);
+    expect((await runCli(["campaign", "watch", "--once", "--backfill", "some"], repo.repoRoot)).stderr).toMatch(/--backfill must be one of/);
+    const unknown = await runCli(["campaign", "watch", "ghost", "--once"], repo.repoRoot);
+    expect(unknown.code).toBe(1);
+    expect(unknown.stderr).toMatch(/not in the manifest's campaigns/);
   });
 });
 

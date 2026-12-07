@@ -92,6 +92,7 @@ A campaign coordinates work across projects in a shared workspace. The orchestra
 - Participant: `reffy campaign join <name> --orchestrator <project-id>` after the orchestrator has published the definition.
 - Messages: write them with `reffy campaign message new <name> --to <project-id|all> --kind <ask|answer|ack|correction|notice> --slug <slug>`. The command assigns the number and frontmatter; do not number messages by hand, and never edit a published message. Send a correction instead.
 - Linked changes: `reffy plan create --campaign <name>` adds a `## Campaign` section to the proposal.
+- Watching: `reffy campaign watch --once` reads the workspace change feed when the campaign's interval has passed and queues replies, contract changes, and other projects' activity in a local inbox. Exit code 3 means pending work. List it with `reffy campaign inbox`, read items with `reffy campaign inbox show <n|ref>`, and record handling with `reffy campaign inbox ack <n|ref> --action "<what was done>"`. Follow the `watcher` skill; never poll remote listings to look for news.
 - Roles and boundaries: `reffy campaign list` shows this project's role in each campaign. Before a cross-project decision, follow the `spirit` skill, which reads the project-written `.reffy/skills/spirit/spirit.md`.
 - Loading these instructions does not authorize publishing; push only when the request calls for it.
 

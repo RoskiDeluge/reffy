@@ -24,4 +24,4 @@ Step 4 of the campaign coordination sequence, second half. See `campaign-watcher
 - Documents written before the feed was deployed have no feed entries, so the watcher fully covers only campaigns created after the deploy.
 - A watched project's linked changes appear at their next revision, not in backfill.
 - Each git worktree has its own state, so the watcher should run in one checkout per project.
-- The request budget is counted in HTTP requests. The Durable Object cost per feed read is an open question for paseo-core.
+- The request budget is counted in HTTP requests. paseo-core confirmed in message 026 that each feed page is one Durable Object request when the workspace target is cached; extra pages, startup cursor reads, and backfill reads each add one.

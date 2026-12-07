@@ -719,6 +719,14 @@ export function validateChangeFeedPage(raw: unknown, since?: number): ChangeFeed
   return { changes, latest_seq: latestSeq, has_more: hasMore, next_since: nextSince };
 }
 
+/** The workspace backend has no change feed. Permanent until the backend is upgraded, so callers do not retry. */
+export class ChangeFeedUnavailableError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "ChangeFeedUnavailableError";
+  }
+}
+
 export class PaseoWorkspaceBackendClient {
   private readonly endpoint: string;
   private readonly identity: RemoteActorIdentity;
@@ -785,7 +793,7 @@ export class PaseoWorkspaceBackendClient {
       raw = await httpJson<unknown>(`${this.base()}/changes${search ? `?${search}` : ""}`, { token: this.token });
     } catch (error) {
       if (error instanceof RemoteHttpError && error.status === 404) {
-        throw new Error(
+        throw new ChangeFeedUnavailableError(
           `The workspace backend does not offer a change feed yet (404). It needs paseo-core's change-feed upgrade (reconstitute-workspace-change-feed). Response: ${error.body || "(empty)"}`,
           { cause: error },
         );
@@ -1132,7 +1140,7 @@ export interface PushPlan {
 }
 
 /** Map a canonical dated archive file back to its active change path. */
-function activePathForArchive(archivePath: string): string | undefined {
+export function activePathForArchive(archivePath: string): string | undefined {
   if (!archivePath.startsWith(ARCHIVE_PREFIX)) return undefined;
   const match = /^(\d{4}-\d{2}-\d{2})-([^/]+)\/(.+)$/s.exec(archivePath.slice(ARCHIVE_PREFIX.length));
   if (!match) return undefined;
