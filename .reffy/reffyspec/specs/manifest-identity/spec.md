@@ -18,6 +18,7 @@ The manifest contract SHALL support Reffy-owned source identity and workspace me
 - **WHEN** a manifest includes more than one value in `workspace_ids`
 - **THEN** Reffy preserves every membership during validation, indexing, and manifest rewrites
 - **AND** Reffy does not collapse the memberships into a single canonical workspace name
+
 ### Requirement: Manifest Initialization Preserves Core Timestamps
 Reffy MUST preserve the existing top-level `created_at` and `updated_at` manifest fields when adding source identity and workspace membership support.
 
@@ -26,6 +27,7 @@ Reffy MUST preserve the existing top-level `created_at` and `updated_at` manifes
 - **THEN** the manifest includes `version`, `created_at`, `updated_at`, `project_id`, `workspace_ids`, and `artifacts`
 - **AND** `workspace_ids` contains at least one valid workspace id
 - **AND** the timestamp fields remain valid ISO timestamps
+
 ### Requirement: Deterministic Identity Defaults
 Reffy SHALL create deterministic default values for `project_id` and `workspace_ids` during workspace initialization.
 
@@ -34,6 +36,7 @@ Reffy SHALL create deterministic default values for `project_id` and `workspace_
 - **THEN** Reffy derives a default `project_id`
 - **AND** Reffy derives at least one default workspace id for `workspace_ids`
 - **AND** the generated values are written to the new manifest
+
 ### Requirement: Backward-Compatible Manifest Validation
 Manifest validation MUST remain backward compatible for existing v1 manifests while enforcing the shape of identity fields when they are present.
 
@@ -51,6 +54,7 @@ Manifest validation MUST remain backward compatible for existing v1 manifests wh
 - **WHEN** validation runs against a manifest where `project_id` or any `workspace_ids` value is present but empty or malformed
 - **THEN** validation exits non-zero
 - **AND** the reported errors identify which identity field or workspace id is invalid
+
 ### Requirement: Identity-Aware Workflow Failure Behavior
 Reffy MUST fail clearly when a workflow requires source identity or workspace membership and the manifest does not provide the required values.
 
@@ -65,6 +69,7 @@ Reffy MUST fail clearly when a workflow requires source identity or workspace me
 - **AND** the user has not selected a workspace id through the command interface or configured default
 - **THEN** the command exits non-zero
 - **AND** stderr lists the available workspace ids and explains how to select one
+
 ### Requirement: Manifest Identity Migration
 Reffy SHALL provide a migration path for existing manifests that predate plural workspace membership fields.
 
@@ -78,3 +83,18 @@ Reffy SHALL provide a migration path for existing manifests that predate plural 
 - **THEN** Reffy writes the old `workspace_name` value into `workspace_ids`
 - **AND** Reffy preserves `project_id` as the source identity
 - **AND** existing artifact metadata and manifest timestamps are preserved unless a normal update requires `updated_at` to change
+
+### Requirement: Campaign Membership in the Manifest
+The manifest contract SHALL support an optional top-level `campaigns` array whose entries hold `name`, `workspace_id`, and `orchestrator`. Validation MUST require kebab-case values, unique names, and a `workspace_id` that is one of the manifest's `workspace_ids`, and MUST preserve the array through reindexing and manifest rewrites.
+
+#### Scenario: Manifest without campaigns
+- **WHEN** a manifest has no `campaigns` field
+- **THEN** validation does not fail because of it
+
+#### Scenario: Campaign in an unknown workspace
+- **WHEN** a `campaigns` entry names a `workspace_id` that is not in `workspace_ids`
+- **THEN** validation fails and names the entry and the workspace id
+
+#### Scenario: Reindex keeps memberships
+- **WHEN** `reffy reindex` rewrites a manifest that has `campaigns`
+- **THEN** every entry is preserved unchanged
