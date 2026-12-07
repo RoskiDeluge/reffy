@@ -1459,7 +1459,10 @@ describe("remote init provisioning credential", () => {
 
   // A minimal fake Paseo deployment. Actor creation replies with `onCreateActor`; the
   // manager routes used by `remote init` succeed so a full run can complete.
-  async function startFakePaseo(onCreateActor: (auth: string | null) => ActorCreationReply): Promise<{
+  async function startFakePaseo(
+    onCreateActor: (auth: string | null) => ActorCreationReply,
+    onCreatePod: (auth: string | null) => ActorCreationReply = () => ({ status: 200, body: JSON.stringify({ podName: "pod-new" }) }),
+  ): Promise<{
     endpoint: string;
     seen: SeenRequest[];
     close: () => Promise<void>;
@@ -1475,7 +1478,10 @@ describe("remote init provisioning credential", () => {
           res.writeHead(status, { "Content-Type": "application/json" });
           res.end(typeof body === "string" ? body : JSON.stringify(body));
         };
-        if (req.method === "POST" && pathname === "/pods") return send(200, { podName: "pod-new" });
+        if (req.method === "POST" && pathname === "/pods") {
+          const reply = onCreatePod(auth);
+          return send(reply.status, reply.body);
+        }
         if (req.method === "POST" && /^\/pods\/[^/]+\/actors$/.test(pathname)) {
           const reply = onCreateActor(auth);
           return send(reply.status, reply.body);
@@ -1519,10 +1525,12 @@ describe("remote init provisioning credential", () => {
       expect(parsed.manager_token).toBe("minted-manager-token");
       expect(result.stdout).not.toContain("prov-secret");
 
-      // The provisioning credential appears on actor creation and nowhere else.
+      // The provisioning credential appears on pod and actor creation and nowhere else.
       const withProvisioning = paseo.seen.filter((req) => req.auth === "Bearer prov-secret");
-      expect(withProvisioning).toEqual([{ method: "POST", path: "/pods/pod-new/actors", auth: "Bearer prov-secret" }]);
-      expect(paseo.seen.find((req) => req.path === "/pods")?.auth).toBeNull();
+      expect(withProvisioning).toEqual([
+        { method: "POST", path: "/pods", auth: "Bearer prov-secret" },
+        { method: "POST", path: "/pods/pod-new/actors", auth: "Bearer prov-secret" },
+      ]);
       const managerCalls = paseo.seen.filter((req) => req.path.startsWith("/pods/pod-new/actors/actor-new/"));
       expect(managerCalls.length).toBeGreaterThan(0);
       for (const call of managerCalls) expect(call.auth).toBe("Bearer minted-manager-token");
@@ -1584,6 +1592,25 @@ describe("remote init provisioning credential", () => {
       expect(parsed.error).toContain("Paseo rejected the provisioning credential");
       expect(parsed.error).toContain("PASEO_PROVISIONING_TOKEN");
       expect(parsed.error).not.toContain("Check that PASEO_TOKEN");
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it.each([
+    ["a 401", { status: 401, body: JSON.stringify({ error: "unauthorized" }) }, "Paseo rejected the provisioning credential"],
+    ["a 503 provisioning_not_configured", { status: 503, body: JSON.stringify({ ok: false, error: { code: "provisioning_not_configured" } }) }, "no provisioning credential configured"],
+  ])("maps %s on pod creation to the provisioning hint and creates no actor", async (_label, reply, hint) => {
+    const repo = await createTempRepo();
+    const paseo = await startFakePaseo(acceptCredential, () => reply);
+    try {
+      await writeEnv(repo.repoRoot, [`PASEO_ENDPOINT="${paseo.endpoint}"`, 'PASEO_PROVISIONING_TOKEN="prov-secret"']);
+      const result = await runCli(["remote", "init", "--provision", "--repo", repo.repoRoot, "--output", "json"]);
+      expect(result.code).toBe(1);
+      const parsed = JSON.parse(result.stdout) as { error: string };
+      expect(parsed.error).toContain(hint);
+      expect(parsed.error).not.toContain("Check that PASEO_TOKEN");
+      expect(paseo.seen).toEqual([{ method: "POST", path: "/pods", auth: "Bearer prov-secret" }]);
     } finally {
       await paseo.close();
     }

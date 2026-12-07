@@ -724,18 +724,34 @@ describe("manager provisioning credential", () => {
     });
   });
 
-  it("createPod sends no Authorization header", async () => {
+  it("createPod sends the provisioning credential", async () => {
     const fake = installFakeFetch(provisioningHandler);
     try {
       const client = new PaseoManagerClient("https://paseo.example", { pod_name: "pending-pod", actor_id: "pending-actor" });
-      expect(await client.createPod()).toBe("pod-new");
+      expect(await client.createPod("prov-secret")).toBe("pod-new");
     } finally {
       fake.restore();
     }
-    expect(fake.seen).toEqual([{ method: "POST", url: "https://paseo.example/pods", auth: null }]);
+    expect(fake.seen).toEqual([{ method: "POST", url: "https://paseo.example/pods", auth: "Bearer prov-secret" }]);
   });
 
-  it("ensureManagerInit --provision sends the credential only on actor creation and never persists it", async () => {
+  it("ensureManagerInit refuses to create a pod without the provisioning credential, before any request", async () => {
+    const repo = await createTempRepo();
+    const fake = installFakeFetch(provisioningHandler);
+    try {
+      await expect(ensureManagerInit(repo.repoRoot, {
+        endpoint: "https://paseo.example",
+        managerActorId: "actor-existing",
+        provision: true,
+        existingConfig: null,
+      })).rejects.toThrow(/PASEO_PROVISIONING_TOKEN/);
+    } finally {
+      fake.restore();
+    }
+    expect(fake.seen).toEqual([]);
+  });
+
+  it("ensureManagerInit --provision sends the credential only on pod and actor creation and never persists it", async () => {
     const repo = await createTempRepo();
     const fake = installFakeFetch(provisioningHandler);
     let result;
@@ -751,7 +767,7 @@ describe("manager provisioning credential", () => {
     }
     expect(result.manager_auth_token).toBe("minted-manager-token");
     expect(fake.seen).toEqual([
-      { method: "POST", url: "https://paseo.example/pods", auth: null },
+      { method: "POST", url: "https://paseo.example/pods", auth: "Bearer prov-secret" },
       { method: "POST", url: "https://paseo.example/pods/pod-new/actors", auth: "Bearer prov-secret" },
     ]);
     const persisted = await readFile(path.join(repo.refsDir, "state", "remote.json"), "utf8");

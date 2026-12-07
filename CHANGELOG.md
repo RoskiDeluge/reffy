@@ -10,6 +10,8 @@ Earlier releases are available in the [GitHub release history](https://github.co
 - `reffy remote push` sends only the documents its plan marks as added or updated, so push counts reflect real content changes rather than the size of the local tree. Output adds an unchanged count, `imported` counts documents sent, and a push with nothing to add, update, or delete makes no remote changes and leaves `last_imported_at` as it was.
 - `reffy remote push --prune` deletes each remote-only path individually after the import instead of importing with `replace_missing`. If a delete fails, the push exits non-zero and lists which paths were deleted and which remain; rerunning the push finishes the deletes without resending documents. A remote-only path locked by another owner now stops the prune instead of being deleted.
 - A document whose content is unchanged but whose remote content type differs from the local one is now sent as an update.
+- `reffy remote init --provision` sends `PASEO_PROVISIONING_TOKEN` when it creates a pod as well as when it creates the manager actor, and requires it before any request whenever either will be created. A rejected or unconfigured credential on pod creation gets the provisioning-specific error. This prepares for paseo-core requiring a credential for pod creation; deployments that do not yet require one ignore the header.
+- The `sync-remote` skill gains a Trust section. Projects inside Paseo are trusted, and the token is what keeps outsiders out, so it belongs only in the shell, the member's `.env`, or the team secret store. Members still publish only their own project's documents.
 
 ### Added
 - `reffy remote changes` reads the workspace change feed: content changes and deletes after a cursor, across every project by default, narrowed with `--project-id` or `--prefix`, and paged with `--limit`. Without `--since` it prints the current cursor. It writes nothing locally or remotely. It requires a Paseo backend with the change feed (paseo-core `reconstitute-workspace-change-feed`); older backends get an explanatory error.
@@ -32,7 +34,7 @@ Earlier releases are available in the [GitHub release history](https://github.co
 - `reffy reindex` reconciles the planning outputs of active changes: after a delta folder is renamed or added by hand, the linked artifacts record the change's current `proposal.md`, `tasks.md`, `design.md`, and spec files, and drop paths that no longer exist. Archived changes and missing change directories are left for `reffy validate` to report.
 
 ### Upgrading
-- Run `reffy init` in each project to refresh the `sync-remote` and `create-change` skills and the managed instructions, which now describe campaigns, and to add the `spirit` and `watcher` skills. Then write the project's `.reffy/skills/spirit/spirit.md`. If a project already has its own skill named `spirit` or `watcher`, rename it first: init will not overwrite it.
+- Run `reffy init` in each project to refresh the `sync-remote` skill (now with a Trust section) and the `create-change` skill and the managed instructions, which now describe campaigns, and to add the `spirit` and `watcher` skills. Then write the project's `.reffy/skills/spirit/spirit.md`. If a project already has its own skill named `spirit` or `watcher`, rename it first: init will not overwrite it.
 
 ## [1.12.2] - 2026-11-25
 

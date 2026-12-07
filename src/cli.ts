@@ -756,7 +756,7 @@ function remoteUsage(): string {
     "  --endpoint URL    Paseo base URL. Defaults to saved config or PASEO_ENDPOINT/.env.",
     "  --manager-pod     Paseo pod hosting the workspace manager actor. Defaults to saved config or PASEO_MANAGER_POD/.env.",
     "  --manager-actor   reffyWorkspaceManager.v1 actor id. Defaults to saved config or PASEO_MANAGER_ACTOR/.env.",
-    "  --provision       During `remote init`, create a fresh pod and manager actor when one is not configured.",
+    "  --provision       During `remote init`, create a fresh pod and manager actor when one is not configured. Needs PASEO_PROVISIONING_TOKEN.",
     "  --create          During `remote init`, force-create the workspace through the manager (recoverable via 409).",
     "  --resolve         During `remote init`, resolve an existing workspace through the manager and fail if it does not exist.",
     "  --label TEXT      Optional human-readable workspace label passed to `workspace create`.",
@@ -1192,7 +1192,7 @@ function resolvePaseoToken(opts: { required: boolean }): string | undefined {
   return token;
 }
 
-// The provisioning credential gates manager actor creation only. It is a different credential
+// The provisioning credential gates pod and manager actor creation only. It is a different credential
 // from PASEO_TOKEN with a different holder, so neither ever falls back to the other.
 function resolvePaseoProvisioningToken(opts: { required: boolean }): string | undefined {
   const token = process.env.PASEO_PROVISIONING_TOKEN?.trim() || undefined;
@@ -1257,10 +1257,10 @@ function decorateRemoteError(error: unknown, fallback: string): string {
   const projectRouteMatch = /\/projects\/[^/]+(?:\/|$)/.test(pathname);
   const workspacesRouteMatch = /\/workspaces\/[^/]+(?:\/|$)/.test(pathname);
   const backendProjectMatch = /\/workspace\/projects\/[^/]+/.test(pathname);
-  // Manager actor creation is `POST /pods/{pod}/actors` with nothing after `actors`; it is
+  // Pod creation (`POST /pods`) and manager actor creation (`POST /pods/{pod}/actors`) are
   // authenticated with PASEO_PROVISIONING_TOKEN, so the generic PASEO_TOKEN hint would mislead.
   const actorCreationMatch =
-    httpError.method.toUpperCase() === "POST" && /\/pods\/[^/]+\/actors\/?$/.test(pathname);
+    httpError.method.toUpperCase() === "POST" && /(?:^|\/)pods(?:\/[^/]+\/actors)?\/?$/.test(pathname);
 
   if (actorCreationMatch) {
     if (httpError.status === 401) {
@@ -2158,8 +2158,10 @@ async function main(): Promise<number> {
           parsed.provision &&
           !(parsed.managerActor ?? process.env.PASEO_MANAGER_ACTOR ?? savedConfig?.manager.actor_id);
         const tokenFromEnv = resolvePaseoToken({ required: !willMintToken });
-        // Resolved only when this run creates the manager actor, so it is never sent otherwise.
-        const provisioningToken = willMintToken
+        // Resolved only when this run creates a pod or the manager actor, so it is never sent otherwise.
+        const willCreatePod =
+          parsed.provision && !(parsed.managerPod ?? process.env.PASEO_MANAGER_POD ?? savedConfig?.manager.pod_name);
+        const provisioningToken = willMintToken || willCreatePod
           ? resolvePaseoProvisioningToken({ required: true })
           : undefined;
         // The descriptor is sent only when this run creates the manager actor (the application).

@@ -449,8 +449,9 @@ export class PaseoManagerClient {
     return this.token;
   }
 
-  async createPod(): Promise<string> {
-    const result = await httpJson<{ podName: string }>(`${this.endpoint}/pods`, { method: "POST" });
+  /** Create a pod. Pod creation is gated by the deployment provisioning credential, like manager creation. */
+  async createPod(provisioningToken: string): Promise<string> {
+    const result = await httpJson<{ podName: string }>(`${this.endpoint}/pods`, { method: "POST", token: provisioningToken });
     if (!isNonEmptyString(result.podName)) {
       throw new Error("Paseo create pod response missing podName");
     }
@@ -897,21 +898,21 @@ export async function ensureManagerInit(
   // Check the provisioning credential before any request so a missing credential
   // never leaves an orphaned pod behind.
   const provisioningToken = options.provisioningToken?.trim() ?? "";
-  if (!actorId && options.provision && !provisioningToken) {
+  if ((!podName || !actorId) && options.provision && !provisioningToken) {
     throw new Error(PROVISIONING_TOKEN_REQUIRED_MESSAGE);
   }
   // Validate the descriptor up front too, so a rejected value never orphans a fresh pod.
   const descriptor = options.application ? normalizeApplicationDescriptor(options.application) : undefined;
 
-  // createPod is unauthenticated. createManagerActor requires the deployment provisioning
-  // credential (PASEO_PROVISIONING_TOKEN); the manager actor it creates issues the manager token.
+  // createPod and createManagerActor both require the deployment provisioning credential
+  // (PASEO_PROVISIONING_TOKEN); the manager actor created issues the manager token.
   const provisioner = new PaseoManagerClient(endpoint, {
     pod_name: podName || "pending-pod",
     actor_id: actorId || "pending-actor",
   });
 
   if (!podName) {
-    podName = await provisioner.createPod();
+    podName = await provisioner.createPod(provisioningToken);
     created_pod = true;
   }
 

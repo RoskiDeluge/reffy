@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-03-19T23:54:59.641Z",
-  "updated_at": "2026-12-07T21:03:16.689Z",
+  "updated_at": "2026-12-07T21:12:58.889Z",
   "project_id": "reffy",
   "workspace_ids": [
     "nuveris-v1"
@@ -16,7 +16,16 @@
       "size_bytes": 4408,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.642Z",
-      "updated_at": "2026-03-19T23:54:59.642Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "9ebf3d93-2af3-4086-9832-0aec4c6434e8",
@@ -27,7 +36,16 @@
       "size_bytes": 10389,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.642Z",
-      "updated_at": "2026-03-19T23:54:59.642Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "e200b45b-dbcd-4a82-8cb4-b441b08137ce",
@@ -38,7 +56,16 @@
       "size_bytes": 12087,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.642Z",
-      "updated_at": "2026-03-19T23:54:59.642Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "777e87b3-c225-4508-bdd2-254913da4a65",
@@ -49,7 +76,16 @@
       "size_bytes": 7592,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "680350cf-a75e-4ce7-a4bf-16d31b2c9007",
@@ -60,7 +96,16 @@
       "size_bytes": 1609,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "23acc84a-28dc-4748-bede-aca4e8164d83",
@@ -71,7 +116,16 @@
       "size_bytes": 1906,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "ae2a1ba0-ee91-408a-90b8-5eee19b89313",
@@ -82,7 +136,16 @@
       "size_bytes": 8026,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "33438dd0-814c-4eb6-b415-7b935882fddc",
@@ -93,7 +156,16 @@
       "size_bytes": 2051,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-20T00:12:51.993Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "f5dcf3ac-5e97-4514-9da5-6e7064add322",
@@ -104,7 +176,16 @@
       "size_bytes": 2785,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "21b797af-d3da-47bb-b7a3-c8e3b448ef32",
@@ -115,7 +196,16 @@
       "size_bytes": 1856,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "455ad106-1472-478c-b88f-d10e974fc49a",
@@ -126,7 +216,16 @@
       "size_bytes": 6475,
       "tags": [],
       "created_at": "2026-03-20T00:14:46.417Z",
-      "updated_at": "2026-03-20T00:14:46.417Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "e76d982f-b23b-4698-9cff-945d0e93e7a3",
@@ -137,7 +236,16 @@
       "size_bytes": 992,
       "tags": [],
       "created_at": "2026-03-20T01:41:32.861Z",
-      "updated_at": "2026-03-20T01:41:32.861Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "d0d27be7-56a8-4789-b1a0-462934c64d44",
@@ -148,7 +256,16 @@
       "size_bytes": 6354,
       "tags": [],
       "created_at": "2026-03-20T01:41:32.867Z",
-      "updated_at": "2026-03-20T01:41:32.867Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "9df76b29-bd03-4f2f-8c94-ae950f0c0f6e",
@@ -159,7 +276,16 @@
       "size_bytes": 6193,
       "tags": [],
       "created_at": "2026-03-23T20:00:35.418Z",
-      "updated_at": "2026-03-23T20:00:35.418Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "7eb8b83d-d72d-4f18-8fb2-9927c9083e11",
@@ -170,7 +296,16 @@
       "size_bytes": 1794,
       "tags": [],
       "created_at": "2026-03-23T20:00:35.427Z",
-      "updated_at": "2026-03-24T00:30:17.650Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "e44ca474-4110-424e-bef9-d7f4574931c0",
@@ -181,7 +316,16 @@
       "size_bytes": 923,
       "tags": [],
       "created_at": "2026-03-24T20:39:56.011Z",
-      "updated_at": "2026-03-24T20:39:56.011Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "1eece619-d149-4201-a079-edf2b60a6d65",
@@ -192,7 +336,16 @@
       "size_bytes": 784,
       "tags": [],
       "created_at": "2026-03-24T21:16:31.441Z",
-      "updated_at": "2026-03-24T21:16:31.441Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "4198263f-2b19-4a44-8ad7-f8cfa477a016",
@@ -203,7 +356,16 @@
       "size_bytes": 1184,
       "tags": [],
       "created_at": "2026-04-19T01:20:42.507Z",
-      "updated_at": "2026-04-19T01:23:57.547Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "f68da406-9d4b-440e-85ea-b3b58a69af46",
@@ -214,10 +376,11 @@
       "size_bytes": 10348,
       "tags": [],
       "created_at": "2026-04-19T22:43:23.153Z",
-      "updated_at": "2026-08-17T00:06:25.000Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
         "add-remote-sync-snapshot-publication",
-        "harden-remote-sync-step1"
+        "harden-remote-sync-step1",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-04-20-add-remote-sync-snapshot-publication/proposal.md",
@@ -227,7 +390,11 @@
         ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/design.md",
-        ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/specs/remote-sync-snapshot-publication/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/specs/remote-sync-snapshot-publication/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -239,15 +406,20 @@
       "size_bytes": 6311,
       "tags": [],
       "created_at": "2026-04-19T22:45:54.280Z",
-      "updated_at": "2026-04-20T01:15:51.127Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "add-remote-sync-snapshot-publication"
+        "add-remote-sync-snapshot-publication",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-04-20-add-remote-sync-snapshot-publication/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-04-20-add-remote-sync-snapshot-publication/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-04-20-add-remote-sync-snapshot-publication/design.md",
-        ".reffy/reffyspec/changes/archive/2026-04-20-add-remote-sync-snapshot-publication/specs/remote-sync-snapshot-publication/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-04-20-add-remote-sync-snapshot-publication/specs/remote-sync-snapshot-publication/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -259,15 +431,20 @@
       "size_bytes": 2933,
       "tags": [],
       "created_at": "2026-04-19T23:38:08.588Z",
-      "updated_at": "2026-08-17T00:06:25.000Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "harden-remote-sync-step1"
+        "harden-remote-sync-step1",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/design.md",
-        ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/specs/remote-sync-snapshot-publication/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-04-20-harden-remote-sync-step1/specs/remote-sync-snapshot-publication/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -279,7 +456,16 @@
       "size_bytes": 12383,
       "tags": [],
       "created_at": "2026-04-23T20:00:29.280Z",
-      "updated_at": "2026-04-23T20:18:50.910Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "0cbf358c-4a7c-4866-a282-9f2e010cd632",
@@ -290,7 +476,16 @@
       "size_bytes": 11465,
       "tags": [],
       "created_at": "2026-04-23T21:28:02.868Z",
-      "updated_at": "2026-04-24T00:07:12.306Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "7f9385eb-2311-4a0d-9187-2a21be276c61",
@@ -301,16 +496,21 @@
       "size_bytes": 4247,
       "tags": [],
       "created_at": "2026-04-24T00:12:42.874Z",
-      "updated_at": "2026-05-27T08:06:49.197Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "refactor-multi-workspace-membership"
+        "refactor-multi-workspace-membership",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-05-27-refactor-multi-workspace-membership/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-05-27-refactor-multi-workspace-membership/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-05-27-refactor-multi-workspace-membership/design.md",
         ".reffy/reffyspec/changes/archive/2026-05-27-refactor-multi-workspace-membership/specs/manifest-identity/spec.md",
-        ".reffy/reffyspec/changes/archive/2026-05-27-refactor-multi-workspace-membership/specs/remote-sync-snapshot-publication/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-05-27-refactor-multi-workspace-membership/specs/remote-sync-snapshot-publication/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -322,7 +522,16 @@
       "size_bytes": 6813,
       "tags": [],
       "created_at": "2026-04-24T20:42:41.203Z",
-      "updated_at": "2026-04-24T20:44:20.765Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "d8407f41-01cf-4272-8326-35fd1f9e8772",
@@ -333,7 +542,16 @@
       "size_bytes": 8392,
       "tags": [],
       "created_at": "2026-04-28T21:50:58.606Z",
-      "updated_at": "2026-04-28T21:50:58.606Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "522132d7-4628-41e3-ad97-39e6f3f830fa",
@@ -344,10 +562,11 @@
       "size_bytes": 8202,
       "tags": [],
       "created_at": "2026-05-03T00:48:27.934Z",
-      "updated_at": "2026-08-17T00:06:25.000Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
         "integrate-workspace-manager-and-backend-v2",
-        "add-bearer-token-auth-for-paseo-linkage"
+        "add-bearer-token-auth-for-paseo-linkage",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-05-04-integrate-workspace-manager-and-backend-v2/proposal.md",
@@ -359,7 +578,11 @@
         ".reffy/reffyspec/changes/archive/2026-05-04-add-bearer-token-auth-for-paseo-linkage/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-05-04-add-bearer-token-auth-for-paseo-linkage/design.md",
         ".reffy/reffyspec/changes/archive/2026-05-04-add-bearer-token-auth-for-paseo-linkage/specs/remote-sync-snapshot-publication/spec.md",
-        ".reffy/reffyspec/changes/archive/2026-05-04-add-bearer-token-auth-for-paseo-linkage/specs/remote-workspace-manager/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-05-04-add-bearer-token-auth-for-paseo-linkage/specs/remote-workspace-manager/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -371,7 +594,16 @@
       "size_bytes": 2809,
       "tags": [],
       "created_at": "2026-05-03T00:48:27.935Z",
-      "updated_at": "2026-05-03T00:48:27.935Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "66bcf68d-e501-48ad-beaa-34908808d85e",
@@ -382,7 +614,16 @@
       "size_bytes": 2509,
       "tags": [],
       "created_at": "2026-05-11T02:11:09.428Z",
-      "updated_at": "2026-05-11T02:11:09.428Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "429ca5df-380a-4436-acb3-40f640612e1f",
@@ -393,7 +634,16 @@
       "size_bytes": 8210,
       "tags": [],
       "created_at": "2026-05-19T03:17:15.739Z",
-      "updated_at": "2026-05-19T03:17:15.739Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "2f67802f-8f1b-4b8a-93f7-9f7eb4cdfc18",
@@ -404,10 +654,11 @@
       "size_bytes": 12655,
       "tags": [],
       "created_at": "2026-06-11T05:25:56.384Z",
-      "updated_at": "2026-08-24T02:21:15.089Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
         "add-skills-directory",
-        "strengthen-agent-skill-routing"
+        "strengthen-agent-skill-routing",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-06-17-add-skills-directory/proposal.md",
@@ -417,7 +668,11 @@
         ".reffy/reffyspec/changes/archive/2026-08-24-strengthen-agent-skill-routing/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-08-24-strengthen-agent-skill-routing/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-08-24-strengthen-agent-skill-routing/design.md",
-        ".reffy/reffyspec/changes/archive/2026-08-24-strengthen-agent-skill-routing/specs/skills-directory/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-08-24-strengthen-agent-skill-routing/specs/skills-directory/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -429,15 +684,20 @@
       "size_bytes": 6528,
       "tags": [],
       "created_at": "2026-06-17T22:33:09.117Z",
-      "updated_at": "2026-08-17T00:06:25.000Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "add-supersede-change-skill"
+        "add-supersede-change-skill",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-06-17-add-supersede-change-skill/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-06-17-add-supersede-change-skill/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-06-17-add-supersede-change-skill/design.md",
-        ".reffy/reffyspec/changes/archive/2026-06-17-add-supersede-change-skill/specs/skills-directory/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-06-17-add-supersede-change-skill/specs/skills-directory/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -449,7 +709,16 @@
       "size_bytes": 4057,
       "tags": [],
       "created_at": "2026-07-13T22:06:04.287Z",
-      "updated_at": "2026-07-13T22:06:04.287Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "c486ef53-c7f6-4885-aaa4-a21f6aeb1b59",
@@ -460,9 +729,10 @@
       "size_bytes": 8171,
       "tags": [],
       "created_at": "2026-08-16T23:51:46.564Z",
-      "updated_at": "2026-10-07T02:27:41.568Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "harden-reffyspec-change-contracts"
+        "harden-reffyspec-change-contracts",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-10-07-harden-reffyspec-change-contracts/proposal.md",
@@ -471,7 +741,11 @@
         ".reffy/reffyspec/changes/archive/2026-10-07-harden-reffyspec-change-contracts/specs/artifact-planning/spec.md",
         ".reffy/reffyspec/changes/archive/2026-10-07-harden-reffyspec-change-contracts/specs/planning-archive/spec.md",
         ".reffy/reffyspec/changes/archive/2026-10-07-harden-reffyspec-change-contracts/specs/planning-validation/spec.md",
-        ".reffy/reffyspec/changes/archive/2026-10-07-harden-reffyspec-change-contracts/specs/reffyspec-layout/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-10-07-harden-reffyspec-change-contracts/specs/reffyspec-layout/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -483,7 +757,16 @@
       "size_bytes": 3442,
       "tags": [],
       "created_at": "2026-08-19T20:48:30.083Z",
-      "updated_at": "2026-08-19T20:48:30.083Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "f655d093-d663-41b7-90fa-47a56831fa37",
@@ -494,15 +777,20 @@
       "size_bytes": 11451,
       "tags": [],
       "created_at": "2026-09-10T01:22:18.030Z",
-      "updated_at": "2026-10-20T01:24:37.943Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "refactor-skills-directory"
+        "refactor-skills-directory",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/design.md",
-        ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/specs/skills-directory/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/specs/skills-directory/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -514,7 +802,16 @@
       "size_bytes": 4273,
       "tags": [],
       "created_at": "2026-09-11T19:53:30.071Z",
-      "updated_at": "2026-09-11T19:53:30.071Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "01b036b5-7f83-45cb-9aef-ae55d34d7af1",
@@ -525,15 +822,20 @@
       "size_bytes": 1366,
       "tags": [],
       "created_at": "2026-09-29T20:29:06.624Z",
-      "updated_at": "2026-10-20T01:24:37.943Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "refactor-skills-directory"
+        "refactor-skills-directory",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/design.md",
-        ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/specs/skills-directory/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-10-20-refactor-skills-directory/specs/skills-directory/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -545,15 +847,20 @@
       "size_bytes": 6962,
       "tags": [],
       "created_at": "2026-10-01T08:00:05.688Z",
-      "updated_at": "2026-10-01T08:33:47.851Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "require-paseo-provisioning-credential"
+        "require-paseo-provisioning-credential",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-10-01-require-paseo-provisioning-credential/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-10-01-require-paseo-provisioning-credential/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-10-01-require-paseo-provisioning-credential/design.md",
-        ".reffy/reffyspec/changes/archive/2026-10-01-require-paseo-provisioning-credential/specs/remote-workspace-manager/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-10-01-require-paseo-provisioning-credential/specs/remote-workspace-manager/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -565,7 +872,16 @@
       "size_bytes": 4131,
       "tags": [],
       "created_at": "2026-10-01T08:13:23.780Z",
-      "updated_at": "2026-10-01T08:13:23.780Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "b17c8147-673e-4f2c-a4fe-f18ae7d46028",
@@ -576,7 +892,16 @@
       "size_bytes": 3161,
       "tags": [],
       "created_at": "2026-10-01T08:33:47.912Z",
-      "updated_at": "2026-10-01T08:33:47.912Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "2fde2677-277c-4d17-8253-d46d698129f0",
@@ -587,15 +912,20 @@
       "size_bytes": 1632,
       "tags": [],
       "created_at": "2026-10-20T01:17:08.676Z",
-      "updated_at": "2026-10-20T01:24:41.267Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "add-release-changelog"
+        "add-release-changelog",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-10-20-add-release-changelog/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-10-20-add-release-changelog/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-10-20-add-release-changelog/design.md",
-        ".reffy/reffyspec/changes/archive/2026-10-20-add-release-changelog/specs/release-changelog/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-10-20-add-release-changelog/specs/release-changelog/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -607,14 +937,19 @@
       "size_bytes": 5431,
       "tags": [],
       "created_at": "2026-10-22T09:01:35.477Z",
-      "updated_at": "2026-10-22T09:20:37.530Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "add-paseo-application-descriptor"
+        "add-paseo-application-descriptor",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-10-22-add-paseo-application-descriptor/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-10-22-add-paseo-application-descriptor/tasks.md",
-        ".reffy/reffyspec/changes/archive/2026-10-22-add-paseo-application-descriptor/design.md"
+        ".reffy/reffyspec/changes/archive/2026-10-22-add-paseo-application-descriptor/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -626,7 +961,16 @@
       "size_bytes": 2247,
       "tags": [],
       "created_at": "2026-10-22T09:18:52.215Z",
-      "updated_at": "2026-10-22T09:20:37.530Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "25005834-21f1-4806-b448-b5651c7bb553",
@@ -637,15 +981,20 @@
       "size_bytes": 6696,
       "tags": [],
       "created_at": "2026-11-24T00:34:21.627Z",
-      "updated_at": "2026-11-24T00:52:23.663Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "add-safe-remote-push"
+        "add-safe-remote-push",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-11-24-add-safe-remote-push/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-11-24-add-safe-remote-push/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-11-24-add-safe-remote-push/design.md",
-        ".reffy/reffyspec/changes/archive/2026-11-24-add-safe-remote-push/specs/remote-sync-snapshot-publication/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-11-24-add-safe-remote-push/specs/remote-sync-snapshot-publication/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -657,16 +1006,21 @@
       "size_bytes": 986,
       "tags": [],
       "created_at": "2026-11-25T19:09:28.410Z",
-      "updated_at": "2026-11-25T19:17:05.306Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "exempt-verified-archive-moves-from-prune-guard"
+        "exempt-verified-archive-moves-from-prune-guard",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-11-25-exempt-verified-archive-moves-from-prune-guard/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-11-25-exempt-verified-archive-moves-from-prune-guard/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-11-25-exempt-verified-archive-moves-from-prune-guard/design.md",
         ".reffy/reffyspec/changes/archive/2026-11-25-exempt-verified-archive-moves-from-prune-guard/specs/remote-sync-snapshot-publication/spec.md",
-        ".reffy/reffyspec/changes/archive/2026-11-25-exempt-verified-archive-moves-from-prune-guard/specs/skills-directory/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-11-25-exempt-verified-archive-moves-from-prune-guard/specs/skills-directory/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -678,7 +1032,16 @@
       "size_bytes": 1039,
       "tags": [],
       "created_at": "2026-12-03T09:28:40.448Z",
-      "updated_at": "2026-12-06T22:18:49.350Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "81af58f2-fbb1-4e6a-8ac5-9a0291846cb2",
@@ -689,7 +1052,16 @@
       "size_bytes": 1727,
       "tags": [],
       "created_at": "2026-12-03T09:28:40.448Z",
-      "updated_at": "2026-12-06T22:18:49.351Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "2fd3a3bb-ead8-49e2-bff9-928e662359c0",
@@ -700,10 +1072,11 @@
       "size_bytes": 720,
       "tags": [],
       "created_at": "2026-12-03T09:29:11.571Z",
-      "updated_at": "2026-12-07T18:40:49.076Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
         "skip-unchanged-remote-writes",
-        "add-remote-change-feed"
+        "add-remote-change-feed",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/proposal.md",
@@ -713,7 +1086,11 @@
         ".reffy/reffyspec/changes/archive/2026-12-07-add-remote-change-feed/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-remote-change-feed/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-remote-change-feed/design.md",
-        ".reffy/reffyspec/changes/archive/2026-12-07-add-remote-change-feed/specs/remote-change-feed/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-remote-change-feed/specs/remote-change-feed/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -725,11 +1102,12 @@
       "size_bytes": 9700,
       "tags": [],
       "created_at": "2026-12-04T21:57:11.993Z",
-      "updated_at": "2026-12-07T18:40:49.076Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
         "skip-unchanged-remote-writes",
         "add-remote-change-feed",
-        "add-campaign-broker-core"
+        "add-campaign-broker-core",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-12-06-skip-unchanged-remote-writes/proposal.md",
@@ -743,7 +1121,11 @@
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/design.md",
-        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/specs/campaign-coordination/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/specs/campaign-coordination/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -755,7 +1137,16 @@
       "size_bytes": 2798,
       "tags": [],
       "created_at": "2026-12-06T21:54:38.141Z",
-      "updated_at": "2026-12-06T22:18:49.350Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "b3d4d357-e9e7-45db-8240-6532b32be64f",
@@ -766,7 +1157,16 @@
       "size_bytes": 2043,
       "tags": [],
       "created_at": "2026-12-06T22:08:22.567Z",
-      "updated_at": "2026-12-06T22:18:49.350Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "8630632a-dadc-4d35-9896-c41596b166de",
@@ -777,15 +1177,20 @@
       "size_bytes": 12013,
       "tags": [],
       "created_at": "2026-12-06T22:20:56.472Z",
-      "updated_at": "2026-12-07T06:54:45.990Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "add-campaign-broker-core"
+        "add-campaign-broker-core",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/design.md",
-        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/specs/campaign-coordination/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-broker-core/specs/campaign-coordination/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -797,15 +1202,20 @@
       "size_bytes": 3656,
       "tags": [],
       "created_at": "2026-12-06T22:40:51.083Z",
-      "updated_at": "2026-12-07T08:12:03.719Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
-        "update-plan-create-capabilities"
+        "update-plan-create-capabilities",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/proposal.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/design.md",
-        ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/specs/artifact-planning/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/specs/artifact-planning/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -817,7 +1227,16 @@
       "size_bytes": 2397,
       "tags": [],
       "created_at": "2026-12-07T18:25:23.714Z",
-      "updated_at": "2026-12-07T18:44:06.265Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "ff7a8403-428e-4aa3-afc9-d58bb08d5d99",
@@ -828,10 +1247,11 @@
       "size_bytes": 18053,
       "tags": [],
       "created_at": "2026-12-07T18:28:05.067Z",
-      "updated_at": "2026-12-07T20:56:04.104Z",
+      "updated_at": "2026-12-07T21:10:40.805Z",
       "related_changes": [
         "add-campaign-watcher",
-        "add-spirit-skill"
+        "add-spirit-skill",
+        "update-provision-pod-auth"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-12-07-add-spirit-skill/proposal.md",
@@ -844,7 +1264,11 @@
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/design.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/specs/campaign-watch/spec.md",
-        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/specs/skills-directory/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/specs/skills-directory/spec.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
     },
     {
@@ -856,7 +1280,16 @@
       "size_bytes": 1443,
       "tags": [],
       "created_at": "2026-12-07T18:28:05.068Z",
-      "updated_at": "2026-12-07T18:44:06.265Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "ea5692c3-51ab-4f3d-937b-837d1b28f92b",
@@ -867,7 +1300,16 @@
       "size_bytes": 1389,
       "tags": [],
       "created_at": "2026-12-07T18:39:08.629Z",
-      "updated_at": "2026-12-07T18:44:06.266Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     },
     {
       "id": "4e5b5548-387d-43e6-9c1b-980f3bf015b2",
@@ -878,7 +1320,36 @@
       "size_bytes": 6573,
       "tags": [],
       "created_at": "2026-12-07T21:00:43.557Z",
-      "updated_at": "2026-12-07T21:03:16.368Z"
+      "updated_at": "2026-12-07T21:10:40.805Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
+    },
+    {
+      "id": "e3642fbf-3b33-4a68-abc8-4c3890800d77",
+      "name": "reconstitution msg reffy to paseo core 009 open workspace policy",
+      "filename": "reconstitution-msg-reffy-to-paseo-core-009-open-workspace-policy.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 3359,
+      "tags": [],
+      "created_at": "2026-12-07T21:07:38.272Z",
+      "updated_at": "2026-12-07T21:12:58.829Z",
+      "related_changes": [
+        "update-provision-pod-auth"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/update-provision-pod-auth/proposal.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/tasks.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/design.md",
+        ".reffy/reffyspec/changes/update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
+      ]
     }
   ]
 }

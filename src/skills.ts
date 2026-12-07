@@ -504,7 +504,7 @@ Use this to link, publish, or inspect the shared remote workspace projection.
 - \`PASEO_ENDPOINT\` — the Paseo endpoint URL (never persisted).
 - \`PASEO_TOKEN\` — the bearer token (never persisted by the CLI).
 - \`PASEO_PROVISIONING_TOKEN\` — the deployment provisioning credential, needed
-  only for \`reffy remote init --provision\` when it creates a manager actor. Held
+  only for \`reffy remote init --provision\` when it creates a pod or a manager actor. Held
   by the Paseo operator; never persisted by the CLI and never a substitute for
   \`PASEO_TOKEN\`.
 - \`PASEO_APPLICATION_OWNER\` — optional owner recorded in the application
@@ -524,6 +524,11 @@ precedence over \`.env\`.
 5. \`reffy remote snapshot\` / \`ls\` / \`cat\` to inspect the remote projection.
 6. \`reffy remote changes\` to read what changed instead of re-reading documents. Run it without \`--since\` to get the current cursor, then \`reffy remote changes --since <cursor>\` returns only later content changes across the workspace. Narrow with \`--project-id\` or \`--prefix\`, and continue from the printed next cursor. To pair it with a listing, capture the cursor first, then list, then read changes from that cursor. If the backend reports no change feed, its paseo-core deployment predates the feed.
 7. \`reffy remote application get\` / \`set [--name] [--description] [--owner]\` to inspect or describe the manager's Paseo application.
+
+## Trust
+- Projects inside Paseo are trusted. Any project that provisions a workspace, or is authorized to join one, may read and write the workspace's documents. Members share one token.
+- The protection against outsiders is that they cannot enter Paseo at all. That covers people and the agents acting for them. The token is what lets a project in, so keep \`PASEO_TOKEN\` only in the shell, the member's \`.env\`, or the team secret store. Never put it in a document, message, commit, log, or command output, and never give it to anyone outside the workspace.
+- Trust does not change conventions. Publish only this project's documents, and never edit or delete another project's documents unless that project asks you to.
 
 ## Deleting remote documents
 - Only \`reffy remote push --prune\` deletes remote documents missing locally. Use it from a checkout that holds every plan meant to stay published; a branch missing another branch's plans would delete them.
