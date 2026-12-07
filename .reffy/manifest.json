@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-03-19T23:54:59.641Z",
-  "updated_at": "2026-12-07T20:53:03.658Z",
+  "updated_at": "2026-12-07T20:53:39.084Z",
   "project_id": "reffy",
   "workspace_ids": [
     "nuveris-v1"
@@ -828,7 +828,7 @@
       "size_bytes": 18053,
       "tags": [],
       "created_at": "2026-12-07T18:28:05.067Z",
-      "updated_at": "2026-12-07T20:52:45.127Z",
+      "updated_at": "2026-12-07T20:53:38.761Z",
       "related_changes": [
         "add-campaign-watcher",
         "add-spirit-skill"
@@ -840,11 +840,11 @@
         ".reffy/reffyspec/changes/archive/2026-12-07-add-spirit-skill/specs/skills-directory/spec.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-spirit-skill/specs/campaign-coordination/spec.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-spirit-skill/specs/doctor-diagnostics/spec.md",
-        ".reffy/reffyspec/changes/add-campaign-watcher/proposal.md",
-        ".reffy/reffyspec/changes/add-campaign-watcher/tasks.md",
-        ".reffy/reffyspec/changes/add-campaign-watcher/design.md",
-        ".reffy/reffyspec/changes/add-campaign-watcher/specs/campaign-watch/spec.md",
-        ".reffy/reffyspec/changes/add-campaign-watcher/specs/skills-directory/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/proposal.md",
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/tasks.md",
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/design.md",
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/specs/campaign-watch/spec.md",
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/specs/skills-directory/spec.md"
       ]
     },
     {
