@@ -19,7 +19,7 @@ Measured: one `reffy remote changes` run makes exactly one HTTP request when the
 
 For a campaign of six projects, that is 864 polls a day. The watcher also reads each relevant message once. The reconstitution campaign averaged about 26 messages a day, and with broadcasts read by five recipients, that is under 200 reads a day. Occasional definition and proposal reads add a few more. The total is about 1,000 requests a day, about 2% of what the old watcher used.
 
-These are HTTP requests. The allowance counts Durable Object requests, and one HTTP call may reach more than one object. paseo-core can supply that multiplier. It scales both numbers, so the ratio holds.
+paseo-core confirmed in message 026 that each feed page costs one Durable Object request when the workspace target is cached, including a `since=0` read with a prefix. Extra pages while `has_more` is true, startup cursor reads, and workspace discovery on a cache miss each add one. Backfill can read more SQLite rows, which is metered separately from requests.
 
 Three rules keep the cost down:
 
@@ -139,7 +139,7 @@ Two limits should be stated in the docs:
 
 ### 6. No fallback before the feed is deployed
 
-The coordination design suggested falling back to path listings and digest comparisons until the feed exists. This design does not build it: listing is the expensive pattern this work exists to remove, `remote ls` returns no digests, and the fallback would be deleted soon after. The watcher reports a clear error on a backend without the feed, as `reffy remote changes` already does. As of 2026-12-07 the live backend still returns 404 for the feed, so the watcher's live check waits for paseo-core's deploy, like step 2's.
+The coordination design suggested falling back to path listings and digest comparisons until the feed exists. This design does not build it: listing is the expensive pattern this work exists to remove, `remote ls` returns no digests, and the fallback would be deleted soon after. The watcher reports a clear error on a backend without the feed, as `reffy remote changes` already does. paseo-core deployed the feed on 2026-12-07 (Worker version `d4e327ac-422d-4e77-b720-cb4fa68ad39c`), so the watcher's live check can run once it is built.
 
 ### 7. Waking an agent stays outside Reffy
 
@@ -193,8 +193,8 @@ The skill also carries two sets of rules:
 
 ## Open questions
 
-1. How many Durable Object requests does one `GET /workspace/changes` cost? This is a question for paseo-core, and the answer sets the real budget.
-2. Should the five-minute floor also become a validation rule for `poll_interval_minutes`? That would change a requirement step 3a just specified, so this design keeps it in the client.
+1. Settled: one Durable Object request per feed page (paseo-core message 026).
+2. Settled: the five-minute floor stays in the client and is not a validation rule.
 
 ## Sources
 
