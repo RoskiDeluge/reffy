@@ -92,6 +92,7 @@ A campaign coordinates work across projects in a shared workspace. The orchestra
 - Participant: `reffy campaign join <name> --orchestrator <project-id>` after the orchestrator has published the definition.
 - Messages: write them with `reffy campaign message new <name> --to <project-id|all> --kind <ask|answer|ack|correction|notice> --slug <slug>`. The command assigns the number and frontmatter; do not number messages by hand, and never edit a published message. Send a correction instead.
 - Linked changes: `reffy plan create --campaign <name>` adds a `## Campaign` section to the proposal.
+- Roles and boundaries: `reffy campaign list` shows this project's role in each campaign. Before a cross-project decision, follow the `spirit` skill, which reads the project-written `.reffy/skills/spirit/spirit.md`.
 - Loading these instructions does not authorize publishing; push only when the request calls for it.
 
 ## Artifact Conventions

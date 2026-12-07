@@ -264,6 +264,7 @@ export const KNOWN_COMMANDS: readonly string[] = [
   "reffy campaign join",
   "reffy campaign message new",
   "reffy campaign close",
+  "reffy campaign list",
   "reffy diagram render",
   "reffy skill list",
   "reffy skill show",
@@ -290,6 +291,7 @@ const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "reffy plan create": ["--change-id", "--title", "--artifacts", "--all", "--capability", "--campaign", "--force"],
   "reffy campaign init": ["--goal", "--workspace-id", "--workplan"],
   "reffy campaign join": ["--orchestrator", "--workspace-id", "--env-file"],
+  "reffy campaign list": ["--env-file"],
   "reffy campaign message new": [
     "--to", "--kind", "--slug", "--title", "--replies-to", "--corrects", "--withdraws",
     "--contract-project", "--contract-path", "--contract-digest",
@@ -544,7 +546,58 @@ Use this first when a Reffy command misbehaves in an unfamiliar repo.
 ## Failure modes
 - A non-zero exit from \`reffy doctor\` means a required check failed; address required failures before optional warnings.`,
   },
+  {
+    name: "spirit",
+    description: "Read what this project is, what it owns, and what it never does, before deciding whether a request is this project's business. Use at the start of a session, before a cross-project decision, or when a campaign message asks this project to act.",
+    triggers: ["spirit", "authority", "cross-project decision", "is this our business"],
+    commands: ["reffy campaign list"],
+    body: `## When to use this skill
+Use this at the start of a session and before any decision that touches another project: answering a campaign message, changing a contract others consume, or taking on work another project asked for.
+
+## Steps
+1. Read \`spirit.md\` beside this file. It is written by this project and states its essence, what it owns, what it never does, who it speaks with, and which actions only the human may take. Read \`.reffy/reffyspec/project.md\` for the project's purpose and conventions.
+2. Run \`reffy campaign list\` to see the campaigns this project belongs to and its role in each. Roles come from the campaign definitions, not from \`spirit.md\`.
+3. Decide which of four outcomes applies:
+   - **Act locally** when the work falls inside what this project owns and breaks no boundary.
+   - **Ask a dependency** with \`reffy campaign message new <campaign> --to <project> --kind ask\` when the answer belongs to a project this one depends on.
+   - **Refer to the orchestrator** with a message to the campaign's orchestrator when the question is a cross-project contract, sequencing, or a conflict between projects.
+   - **Stop for the human** when \`spirit.md\` lists the action as human-only, or when it spends money, publishes outside the workspace, or handles credentials.
+4. When a request conflicts with what this project never does, decline or refer it, and say which boundary applies.
+
+## Failure modes
+- If \`spirit.md\` still holds the template text, the project has not written its spirit yet. Act conservatively and suggest that the human fill it in; \`reffy doctor\` reports this too.
+- Never write credentials into \`spirit.md\` or any Reffy document. Refer to where they are kept instead.`,
+  },
 ];
+
+export const SPIRIT_FILENAME = "spirit.md";
+
+/** Project-owned file beside the managed spirit skill. Written by init only when missing. */
+export const SPIRIT_TEMPLATE = `# Spirit
+
+What this project is, written by the project and read by its agents before cross-project decisions. \`reffy init\` created this file from a template and never overwrites it. Replace each placeholder below. The project's purpose and conventions live in [project.md](../../reffyspec/project.md), so they are not repeated here.
+
+## Essence
+_The shape this project keeps whatever its implementation, in one or two sentences._
+
+## Owns
+_The contracts, data, and decisions this project is the authority for._
+
+## Never does
+_Its authority boundaries: what it must not decide or change, even when asked._
+
+## Speaks with
+_The projects it depends on and the ones that depend on it, and what passes between them._
+
+## Human-only actions
+_Actions an agent must stop and leave to the human, such as releases, deploy approvals, spending, and anything involving credentials. Credentials are referred to by where they are kept, never written into Reffy._
+`;
+
+/** True when the spirit file still matches the template, ignoring trailing whitespace. */
+export function isSpiritTemplate(content: string): boolean {
+  const normalize = (text: string) => text.split("\n").map((line) => line.trimEnd()).join("\n").trimEnd();
+  return normalize(content) === normalize(SPIRIT_TEMPLATE);
+}
 
 export function isManagedSkillName(name: string): boolean {
   return MANAGED_SKILLS.some((skill) => skill.name === name);
@@ -554,6 +607,7 @@ export interface SkillScaffoldResult {
   created_dir: boolean;
   written_skills: string[];
   preserved_unmanaged: string[];
+  created_spirit_file: boolean;
 }
 
 /**
@@ -592,7 +646,15 @@ export async function scaffoldManagedSkills(repoRoot: string): Promise<SkillScaf
     .map((entry) => entry.name)
     .sort();
 
-  return { created_dir, written_skills: written, preserved_unmanaged };
+  const spiritPath = path.join(skillsDir, "spirit", SPIRIT_FILENAME);
+  await assertNoSymlinks(path.resolve(repoRoot), spiritPath);
+  let created_spirit_file = false;
+  if (!(await pathExists(spiritPath))) {
+    await fs.writeFile(spiritPath, SPIRIT_TEMPLATE, { encoding: "utf8", flag: "wx" });
+    created_spirit_file = true;
+  }
+
+  return { created_dir, written_skills: written, preserved_unmanaged, created_spirit_file };
 }
 
 const UNMANAGED_TEMPLATE_BODY = `## When to use this skill

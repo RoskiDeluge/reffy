@@ -2627,6 +2627,77 @@ describe("cli campaign", () => {
     expect(validate.stdout).not.toContain("Campaigns");
     expect((await readManifest(repo.manifestPath)).campaigns).toBeUndefined();
   });
+
+  it("campaign list reports roles from local and published definitions without failing on unreadable ones", async () => {
+    const paseo = await startDocumentBackend(new Map([["hub:.reffy/campaigns/launch.json", publishedDefinition()]]));
+    try {
+      const orchestrator = await campaignRepo("hub", paseo.endpoint);
+      expect((await runCli(["campaign", "init", "solo", "--goal", "Ship it", "--workspace-id", "ws-test"], orchestrator.repoRoot)).code).toBe(0);
+      const own = await runCli(["campaign", "list", "--output", "json"], orchestrator.repoRoot);
+      expect(own.code).toBe(0);
+      expect((JSON.parse(own.stdout) as { campaigns: unknown }).campaigns).toEqual([
+        { name: "solo", workspace_id: "ws-test", orchestrator: "hub", state: "active", role: "orchestrator" },
+      ]);
+      expect(paseo.seen).toEqual([]);
+
+      const participant = await campaignRepo("api", paseo.endpoint);
+      const manifest = JSON.parse(await readFile(participant.manifestPath, "utf8")) as Record<string, unknown>;
+      manifest.campaigns = [
+        { name: "launch", workspace_id: "ws-test", orchestrator: "hub" },
+        { name: "ghost", workspace_id: "ws-test", orchestrator: "hub" },
+      ];
+      await writeFile(participant.manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+      const listed = await runCli(["campaign", "list"], participant.repoRoot);
+      expect(listed.code).toBe(0);
+      expect(listed.stdout).toContain("launch  active  role=service  orchestrator=hub  workspace=ws-test");
+      expect(listed.stdout).toContain("ghost  unknown  role=unknown");
+      expect(listed.stderr).toMatch(/warning: ghost: No campaign definition/);
+    } finally {
+      await paseo.close();
+    }
+  });
+
+  it("campaign list reports a project with no campaigns", async () => {
+    const repo = await campaignRepo("hub");
+    const result = await runCli(["campaign", "list"], repo.repoRoot);
+    expect(result.code).toBe(0);
+    expect(result.stdout.trim()).toBe("This project is in no campaigns.");
+  });
+});
+
+describe("cli init spirit file", () => {
+  it("creates the spirit template once and preserves an edited file", async () => {
+    const repo = await createTempRepo();
+    const first = await runCli(["init", "--repo", repo.repoRoot]);
+    expect(first.code).toBe(0);
+    expect(first.stdout).toContain("Created .reffy/skills/spirit/spirit.md from a template");
+    const spiritPath = path.join(repo.refsDir, "skills", "spirit", "spirit.md");
+    const template = await readFile(spiritPath, "utf8");
+    for (const section of ["## Essence", "## Owns", "## Never does", "## Speaks with", "## Human-only actions"]) {
+      expect(template).toContain(section);
+    }
+    expect(await readFile(path.join(repo.refsDir, "skills", "spirit", "SKILL.md"), "utf8")).toContain("Stop for the human");
+
+    await writeFile(spiritPath, "# Spirit\n\n## Essence\nEdited.\n", "utf8");
+    const second = await runCli(["init", "--repo", repo.repoRoot]);
+    expect(second.code).toBe(0);
+    expect(second.stdout).not.toContain("Created .reffy/skills/spirit/spirit.md");
+    expect(await readFile(spiritPath, "utf8")).toBe("# Spirit\n\n## Essence\nEdited.\n");
+    expect((await runCli(["skill", "validate", "--repo", repo.repoRoot])).code).toBe(0);
+  });
+
+  it("refuses to overwrite a user-owned skill named spirit", async () => {
+    const repo = await createTempRepo();
+    expect((await runCli(["skill", "create", "spirit", "--repo", repo.repoRoot])).code).not.toBe(0);
+    const skillPath = path.join(repo.refsDir, "skills", "spirit", "SKILL.md");
+    await mkdir(path.dirname(skillPath), { recursive: true });
+    const userSkill = "---\nname: spirit\ndescription: Our own spirit skill.\n---\n\nUser body.\n";
+    await writeFile(skillPath, userSkill, "utf8");
+    const result = await runCli(["init", "--repo", repo.repoRoot]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toMatch(/Skill ownership conflict/);
+    expect(await readFile(skillPath, "utf8")).toBe(userSkill);
+  });
 });
 
 describe("cli plan create capabilities and reindex reconciliation", () => {

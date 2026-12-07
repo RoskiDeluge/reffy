@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { validateManifest } from "./manifest.js";
 import { detectWorkspaceState, resolveRefsDirName } from "./refs-paths.js";
-import { findCommandDrift } from "./skills.js";
+import { findCommandDrift, isSpiritTemplate, SPIRIT_FILENAME } from "./skills.js";
 
 type CheckLevel = "required" | "optional";
 
@@ -130,6 +130,20 @@ export async function runDoctor(repoRoot: string): Promise<DoctorReport> {
         : `stale skill command references: ${commandDrift
             .map((drift) => `${drift.skill} -> "${drift.command}"`)
             .join("; ")}`,
+  });
+
+  const spiritPath = path.join(refsDir, "skills", "spirit", SPIRIT_FILENAME);
+  const spiritContent = await fs.readFile(spiritPath, "utf8").catch(() => null);
+  checks.push({
+    id: "spirit_written",
+    level: "optional",
+    ok: spiritContent !== null && !isSpiritTemplate(spiritContent),
+    message:
+      spiritContent === null
+        ? `${refsDirName}/skills/spirit/${SPIRIT_FILENAME} is missing; run \`reffy init\` to create it`
+        : isSpiritTemplate(spiritContent)
+          ? `${refsDirName}/skills/spirit/${SPIRIT_FILENAME} is still the template; write the project's spirit`
+          : "project spirit is written",
   });
 
   return { checks, summary: summarizeChecks(checks) };

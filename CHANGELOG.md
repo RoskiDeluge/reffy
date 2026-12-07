@@ -20,10 +20,12 @@ Earlier releases are available in the [GitHub release history](https://github.co
   - `reffy plan create --campaign <name>` adds a `## Campaign` section to the proposal, and `reffy plan validate` checks it.
   - `reffy validate` checks campaign definitions, manifest entries, and this project's campaign messages. Repositories without campaigns and messages of campaigns the project does not belong to are unaffected.
 - `reffy plan create --capability <name>` scaffolds a spec delta for each named capability (repeat the option or separate names with commas), lists them all in the proposal, and records every file in the linked artifacts' `derived_outputs`. The output labels each capability `existing` or `new`. Without the option the capability is still derived from the change ID.
+- A `spirit` managed skill. It has agents read the project-written `.reffy/skills/spirit/spirit.md` before cross-project decisions and choose between acting locally, asking a dependency, referring to the orchestrator, and stopping for the human. `reffy init` creates `spirit.md` from a template when it is missing and never overwrites it, and `reffy doctor` warns while it is missing or still the template.
+- `reffy campaign list` shows each campaign in the manifest with its state and this project's role, read from the local definition for campaigns the project orchestrates and from the published definition otherwise. A definition that cannot be read is reported as a warning, and the campaign is still listed.
 - `reffy reindex` reconciles the planning outputs of active changes: after a delta folder is renamed or added by hand, the linked artifacts record the change's current `proposal.md`, `tasks.md`, `design.md`, and spec files, and drop paths that no longer exist. Archived changes and missing change directories are left for `reffy validate` to report.
 
 ### Upgrading
-- Run `reffy init` in each project to refresh the `sync-remote` and `create-change` skills and the managed instructions, which now describe campaigns.
+- Run `reffy init` in each project to refresh the `sync-remote` and `create-change` skills and the managed instructions, which now describe campaigns, and to add the `spirit` skill. Then write the project's `.reffy/skills/spirit/spirit.md`. If a project already has its own skill named `spirit`, rename it first: init will not overwrite it.
 
 ## [1.12.2] - 2026-11-25
 

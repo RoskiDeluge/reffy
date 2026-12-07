@@ -245,6 +245,7 @@ A campaign coordinates work across projects in a shared workspace. The orchestra
 - Participant: \`reffy campaign join <name> --orchestrator <project-id>\` after the orchestrator has published the definition.
 - Messages: write them with \`reffy campaign message new <name> --to <project-id|all> --kind <ask|answer|ack|correction|notice> --slug <slug>\`. The command assigns the number and frontmatter; do not number messages by hand, and never edit a published message. Send a correction instead.
 - Linked changes: \`reffy plan create --campaign <name>\` adds a \`## Campaign\` section to the proposal.
+- Roles and boundaries: \`reffy campaign list\` shows this project's role in each campaign. Before a cross-project decision, follow the \`spirit\` skill, which reads the project-written \`${refsDirName}/skills/spirit/spirit.md\`.
 - Loading these instructions does not authorize publishing; push only when the request calls for it.
 
 ## Artifact Conventions
@@ -616,6 +617,9 @@ async function runSetupCommand(
   console.log(`Updated ${agents.reffy_agents_path}`);
   console.log(`Updated ${agents.reffyspec_agents_path}`);
   console.log(`Skills: ${String(skills.written_skills.length)} managed (${skills.preserved_unmanaged.length} unmanaged preserved)`);
+  if (skills.created_spirit_file) {
+    console.log("Created .reffy/skills/spirit/spirit.md from a template. Write this project's spirit there.");
+  }
   console.log(`Reindex: added=${String(reindex.added)} removed=${String(reindex.removed)} total=${String(reindex.total)}`);
   if (shouldPrintBootstrapOnboarding(workspace.created, workspace.migrated, planning.created, planning.migrated)) {
     printBootstrapOnboarding();
@@ -1529,6 +1533,7 @@ function campaignUsage(): string {
     "  reffy campaign join <name> --orchestrator PROJECT [--workspace-id ID] [--env-file PATH] [--repo PATH] [--output text|json]",
     "  reffy campaign message new <name> --to PROJECT|all --kind KIND --slug SLUG [--title TEXT] [reference options] [--repo PATH] [--output text|json]",
     "  reffy campaign close <name> [--repo PATH] [--output text|json]",
+    "  reffy campaign list [--env-file PATH] [--repo PATH] [--output text|json]",
     "",
     "Options:",
     "  --goal TEXT              One-sentence campaign goal (init).",
@@ -1542,7 +1547,7 @@ function campaignUsage(): string {
     "  --contract-path PATH     Contract path rooted at .reffy/ (ack).",
     "  --contract-digest SHA    sha256:<hex> digest of the acknowledged revision (ack).",
     "",
-    "Only `join` reads the remote. The other commands work offline; publish with `reffy remote push`.",
+    "Only `join` and `list` read the remote (`list` only for campaigns this project does not orchestrate). The other commands work offline; publish with `reffy remote push`.",
   ].join("\n");
 }
 
@@ -1577,6 +1582,49 @@ async function requireCampaignName(name: string | undefined, verb: string): Prom
   return name;
 }
 
+/**
+ * Read and validate the orchestrator's published definition for a campaign. Throws an Error
+ * whose message explains what to do when the definition is missing, unreadable, or invalid.
+ */
+async function fetchPublishedDefinition(
+  repoRoot: string,
+  name: string,
+  orchestrator: string,
+  workspaceId: string | undefined,
+  envFile: string | undefined,
+): Promise<{ definition: CampaignDefinition; workspaceId: string }> {
+  const remoteArgs: RemoteCliArgs = {
+    repoRoot, workspaceId, projectId: orchestrator, envFile,
+    provision: false, create: false, resolve: false, yes: false, dryRun: false, prune: false, force: false,
+  };
+  const context = await resolveRemoteContext(remoteArgs);
+  const endpoint = resolvePaseoEndpoint(remoteArgs);
+  const token = resolvePaseoToken({ required: true }) as string;
+  const { target } = await ensureResolvedTarget(remoteArgs, context, { endpoint, token, deferPersistence: true });
+  const backend = new PaseoWorkspaceBackendClient(target.endpoint, target.workspace_backend, token);
+  const remotePath = campaignDefinitionRemotePath(name);
+  const missing = `No campaign definition at ${remotePath} in ${context.workspaceId} / ${orchestrator}. The orchestrator must create and publish the campaign first.`;
+  let document;
+  try {
+    document = await backend.getProjectDocument(orchestrator, remotePath);
+  } catch (error) {
+    // No `cause`: the generic 404 decoration would add a misleading project-registration hint.
+    if (error instanceof RemoteHttpError && error.status === 404) throw new Error(missing);
+    throw error;
+  }
+  const content = document.document?.content;
+  if (typeof content !== "string") throw new Error(missing);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(content) as unknown;
+  } catch {
+    throw new Error(`The published definition at ${remotePath} is not valid JSON; ask ${orchestrator} to fix it.`);
+  }
+  const problems = validateCampaignDefinition(raw, { name });
+  if (problems.length > 0) throw new Error(`The published definition is invalid:\n${problems.map((p) => `- ${p}`).join("\n")}`);
+  return { definition: raw as CampaignDefinition, workspaceId: context.workspaceId };
+}
+
 async function runCampaignCommand(rest: string[]): Promise<number> {
   const [subcommand, ...campaignArgs] = rest;
   if (!subcommand || subcommand === "--help" || subcommand === "-h") {
@@ -1599,6 +1647,39 @@ async function runCampaignCommand(rest: string[]): Promise<number> {
     const projectId = identity.project_id;
     if (!projectId) throw new Error("Campaign commands need manifest.project_id. Run `reffy init` or set it in .reffy/manifest.json.");
     const memberships = await store.getCampaignMemberships();
+
+    if (subcommand === "list") {
+      const campaigns: Array<Record<string, string>> = [];
+      const warnings: string[] = [];
+      for (const membership of memberships) {
+        let definition: CampaignDefinition | undefined;
+        try {
+          definition = membership.orchestrator === projectId
+            ? (await readLocalDefinition(repoRoot, membership.name)) as CampaignDefinition | undefined
+            : (await fetchPublishedDefinition(repoRoot, membership.name, membership.orchestrator, membership.workspace_id, values.get("--env-file"))).definition;
+          if (!definition) throw new Error(`No local definition at ${campaignDefinitionPath(repoRoot, membership.name)}`);
+        } catch (error) {
+          definition = undefined;
+          warnings.push(`${membership.name}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        const role = definition
+          ? definition.participants.find((entry) => entry.project_id === projectId)?.role
+            ?? (definition.orchestrator === projectId ? "orchestrator" : "not listed")
+          : "unknown";
+        campaigns.push({
+          name: membership.name,
+          workspace_id: membership.workspace_id,
+          orchestrator: membership.orchestrator,
+          state: definition?.state ?? "unknown",
+          role,
+        });
+      }
+      for (const warning of warnings) console.error(`warning: ${warning}`);
+      const lines = campaigns.length === 0
+        ? ["This project is in no campaigns."]
+        : campaigns.map((entry) => `${entry.name}  ${entry.state}  role=${entry.role}  orchestrator=${entry.orchestrator}  workspace=${entry.workspace_id}`);
+      return report({ project_id: projectId, campaigns, warnings }, lines);
+    }
 
     if (subcommand === "init") {
       const name = await requireCampaignName(positionals[0], "init");
@@ -1630,41 +1711,9 @@ async function runCampaignCommand(rest: string[]): Promise<number> {
       if (orchestrator === projectId) throw new Error("This project is the orchestrator; use `reffy campaign init` instead.");
       if (memberships.some((entry) => entry.name === name)) throw new Error(`The manifest already records campaign "${name}"`);
 
-      const remoteArgs: RemoteCliArgs = {
-        repoRoot, workspaceId: values.get("--workspace-id"), projectId: orchestrator, envFile: values.get("--env-file"),
-        provision: false, create: false, resolve: false, yes: false, dryRun: false, prune: false, force: false,
-      };
-      const context = await resolveRemoteContext(remoteArgs);
-      const endpoint = resolvePaseoEndpoint(remoteArgs);
-      const token = resolvePaseoToken({ required: true }) as string;
-      const { target } = await ensureResolvedTarget(remoteArgs, context, { endpoint, token, deferPersistence: true });
-      const backend = new PaseoWorkspaceBackendClient(target.endpoint, target.workspace_backend, token);
-      const remotePath = campaignDefinitionRemotePath(name);
-      let document;
-      try {
-        document = await backend.getProjectDocument(orchestrator, remotePath);
-      } catch (error) {
-        if (error instanceof RemoteHttpError && error.status === 404) {
-          // No `cause`: the generic 404 decoration would add a misleading project-registration hint.
-          throw new Error(
-            `No campaign definition at ${remotePath} in ${context.workspaceId} / ${orchestrator}. The orchestrator must create and publish the campaign first.`,
-          );
-        }
-        throw error;
-      }
-      const content = document.document?.content;
-      if (typeof content !== "string") {
-        throw new Error(`No campaign definition at ${remotePath} in ${context.workspaceId} / ${orchestrator}. The orchestrator must create and publish the campaign first.`);
-      }
-      let raw: unknown;
-      try {
-        raw = JSON.parse(content) as unknown;
-      } catch {
-        throw new Error(`The published definition at ${remotePath} is not valid JSON; ask ${orchestrator} to fix it.`);
-      }
-      const problems = validateCampaignDefinition(raw, { name });
-      if (problems.length > 0) throw new Error(`The published definition is invalid:\n${problems.map((p) => `- ${p}`).join("\n")}`);
-      const definition = raw as CampaignDefinition;
+      const fetched = await fetchPublishedDefinition(repoRoot, name, orchestrator, values.get("--workspace-id"), values.get("--env-file"));
+      const definition = fetched.definition;
+      const context = { workspaceId: fetched.workspaceId };
       if (definition.orchestrator !== orchestrator) {
         throw new Error(`The published definition names "${definition.orchestrator}" as orchestrator, not "${orchestrator}".`);
       }
