@@ -1630,9 +1630,9 @@ async function runCampaignCommand(rest: string[]): Promise<number> {
         document = await backend.getProjectDocument(orchestrator, remotePath);
       } catch (error) {
         if (error instanceof RemoteHttpError && error.status === 404) {
+          // No `cause`: the generic 404 decoration would add a misleading project-registration hint.
           throw new Error(
             `No campaign definition at ${remotePath} in ${context.workspaceId} / ${orchestrator}. The orchestrator must create and publish the campaign first.`,
-            { cause: error },
           );
         }
         throw error;

@@ -26,4 +26,4 @@
 ## 6. Verification
 - [x] 6.1 Run `pnpm check`, `pnpm build`, and `pnpm test`.
 - [x] 6.2 Run `reffy plan validate add-campaign-broker-core`.
-- [ ] 6.3 In two scratch repositories linked to a test workspace, create a campaign, publish it, join it from the second, send an ask and an answer, and validate both trees.
+- [x] 6.3 In two scratch repositories linked to a test workspace, create a campaign, publish it, join it from the second, send an ask and an answer, and validate both trees.

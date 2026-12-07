@@ -2530,6 +2530,7 @@ describe("cli campaign", () => {
       const result = await runCli(["campaign", "join", "launch", "--orchestrator", "hub", "--workspace-id", "ws-test"], repo.repoRoot);
       expect(result.code).not.toBe(0);
       expect(result.stderr).toMatch(pattern);
+      expect(result.stderr).not.toMatch(/not registered/);
       expect((await readManifest(repo.manifestPath)).campaigns).toBeUndefined();
     } finally {
       await paseo.close();
