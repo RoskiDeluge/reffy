@@ -38,11 +38,11 @@ Each `SKILL.md` MUST begin with valid YAML mapping frontmatter containing standa
 - **AND** the descriptor exposes normalized values without treating them as execution authorization
 
 ### Requirement: Managed Skill Scaffolding on Init
-`reffy init` SHALL create `.reffy/skills/` and write the seven built-in managed skills with standard-conforming headers and independently useful descriptions. Re-running init SHALL refresh CLI-owned built-ins and SHALL NOT modify user-owned skill content or implicitly create native exports.
+`reffy init` SHALL create `.reffy/skills/` and write the eight built-in managed skills with standard-conforming headers and independently useful descriptions. Re-running init SHALL refresh CLI-owned built-ins and SHALL NOT modify user-owned skill content or implicitly create native exports.
 
 #### Scenario: Fresh initialization
 - **WHEN** a workspace is initialized
-- **THEN** standard-conforming `create-artifact`, `create-change`, `archive-change`, `supersede-change`, `inspect-specs`, `sync-remote`, and `diagnose` skills are written
+- **THEN** standard-conforming `create-artifact`, `create-change`, `archive-change`, `supersede-change`, `inspect-specs`, `sync-remote`, `diagnose`, and `spirit` skills are written
 - **AND** each declares its CLI/workspace dependency and managed ownership in standard fields
 
 #### Scenario: Legacy managed refresh preserves custom skills
@@ -243,3 +243,20 @@ The built-in `archive-change` skill SHALL instruct agents performing authorized 
 - **OR** the real pruning push refuses after a passing dry run
 - **THEN** the skill directs the agent to publish using a keep-missing push and report the reason cleanup was deferred and which paths remain
 - **AND** the skill prohibits a forced prune for routine archive cleanup
+
+### Requirement: Spirit Skill and Project-Written Spirit File
+The built-in `spirit` skill SHALL instruct agents to read `.reffy/skills/spirit/spirit.md` at the start of a session and before a cross-project decision, and to choose among acting locally, asking a dependency with a campaign message, referring the question to the campaign's orchestrator, and stopping for the human. `reffy init` SHALL create `.reffy/skills/spirit/spirit.md` from a template when the file is missing and MUST NOT modify an existing file. The template SHALL contain the sections Essence, Owns, Never does, Speaks with, and Human-only actions, and SHALL link to `.reffy/reffyspec/project.md` for the project's purpose.
+
+#### Scenario: Init creates the spirit file once
+- **WHEN** `reffy init` runs in a project without `.reffy/skills/spirit/spirit.md`
+- **THEN** the file is created from the template with the five sections
+
+#### Scenario: Init preserves a written spirit file
+- **WHEN** `reffy init` runs in a project whose `spirit.md` has been edited
+- **THEN** `spirit.md` is unchanged
+- **AND** the managed `SKILL.md` beside it is refreshed
+
+#### Scenario: Skill names the four outcomes
+- **WHEN** an agent reads the built-in `spirit` skill
+- **THEN** it is told to read `spirit.md` before a cross-project decision
+- **AND** it is given the four outcomes: act locally, ask a dependency, refer to the orchestrator, or stop for the human
