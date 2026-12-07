@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-03-19T23:54:59.641Z",
-  "updated_at": "2026-12-07T06:59:18.944Z",
+  "updated_at": "2026-12-07T08:12:03.719Z",
   "project_id": "reffy",
   "workspace_ids": [
     "nuveris-v1"
@@ -797,15 +797,15 @@
       "size_bytes": 3656,
       "tags": [],
       "created_at": "2026-12-06T22:40:51.083Z",
-      "updated_at": "2026-12-07T06:55:44.974Z",
+      "updated_at": "2026-12-07T08:12:03.719Z",
       "related_changes": [
         "update-plan-create-capabilities"
       ],
       "derived_outputs": [
-        ".reffy/reffyspec/changes/update-plan-create-capabilities/proposal.md",
-        ".reffy/reffyspec/changes/update-plan-create-capabilities/tasks.md",
-        ".reffy/reffyspec/changes/update-plan-create-capabilities/design.md",
-        ".reffy/reffyspec/changes/update-plan-create-capabilities/specs/artifact-planning/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/proposal.md",
+        ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/tasks.md",
+        ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/design.md",
+        ".reffy/reffyspec/changes/archive/2026-12-07-update-plan-create-capabilities/specs/artifact-planning/spec.md"
       ]
     },
     {
