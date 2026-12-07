@@ -572,11 +572,14 @@ class WorkspacePoll {
     this.add(draft);
   }
 
-  /** Read a change's proposal and record whether it names the campaign. */
-  private async linkedChange(poll: CampaignPoll, project: string, changeId: string): Promise<boolean> {
+  /**
+   * Read a change's proposal and record whether it names the campaign. `proposalPath` defaults to the
+   * active location; an archive of a change never seen before passes its archived proposal.
+   */
+  private async linkedChange(poll: CampaignPoll, project: string, changeId: string, proposalPath = `${CHANGES_PREFIX}${changeId}/proposal.md`): Promise<boolean> {
     let proposal: string | undefined;
     try {
-      proposal = await this.backend.getDocument(project, `${CHANGES_PREFIX}${changeId}/proposal.md`);
+      proposal = await this.backend.getDocument(project, proposalPath);
     } catch (error) {
       this.warnings.push(`${poll.name}: could not read ${project}'s proposal for ${changeId} (${errorMessage(error)})`);
       return poll.state.changes[`${project}:${changeId}`] ?? false;
@@ -695,7 +698,14 @@ class WorkspacePoll {
         if (!active) continue;
         changeId = active.slice(CHANGES_PREFIX.length).split("/")[0];
         archived = true;
-        if (poll.state.changes[`${project}:${changeId}`] !== true) continue;
+        const key = `${project}:${changeId}`;
+        // A change archived before the watcher ever saw it: one read of the archived proposal decides.
+        if (poll.state.changes[key] === undefined && !checked.has(key)) {
+          checked.add(key);
+          const archiveDir = entry.path.split("/").slice(0, 5).join("/");
+          await this.linkedChange(poll, project, changeId, `${archiveDir}/proposal.md`);
+        }
+        if (poll.state.changes[key] !== true) continue;
       } else {
         changeId = entry.path.slice(CHANGES_PREFIX.length).split("/")[0];
         const key = `${project}:${changeId}`;

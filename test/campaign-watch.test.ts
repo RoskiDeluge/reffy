@@ -381,6 +381,24 @@ describe("events", () => {
     expect(result.new_events).toEqual([expect.objectContaining({ event: "change", change_id: "add-x", archived: true, path: `${CHANGE}/archive/2026-12-08-add-x` })]);
   });
 
+  it("reads the archived proposal once for a change archived before the watcher saw it", async () => {
+    const { feed, watch } = await setup("hub");
+    await watch();
+    const linked = `${CHANGE}/archive/2026-12-08-add-old`;
+    const unlinked = `${CHANGE}/archive/2026-12-08-add-other`;
+    feed.publish("api", `${linked}/proposal.md`, "# Change\n\n## Campaign\nlaunch\n");
+    feed.publish("api", `${linked}/tasks.md`, "tasks");
+    feed.publish("api", `${unlinked}/proposal.md`, "# Change\n");
+    feed.publish("api", `${unlinked}/tasks.md`, "tasks");
+    feed.requests = [];
+    const result = await watch();
+    expect(result.new_events).toEqual([expect.objectContaining({ event: "change", change_id: "add-old", archived: true, paths: [`${linked}/proposal.md`, `${linked}/tasks.md`] })]);
+    expect(feed.requests.filter((request) => request.startsWith("doc"))).toEqual([
+      `doc api:${linked}/proposal.md`,
+      `doc api:${unlinked}/proposal.md`,
+    ]);
+  });
+
   it("ignores changes and documents from projects it does not watch", async () => {
     const { feed, watch } = await setup("api");
     await watch();

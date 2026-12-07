@@ -62,7 +62,7 @@ The watcher SHALL record a `message` event for an upsert of a campaign message f
 - **THEN** a new `message` event marked `revised` is recorded
 
 ### Requirement: Definition, Change, and Document Events
-The watcher SHALL record a `definition` event when the orchestrator's definition is upserted, refresh its cached copy, and stop watching a campaign whose state becomes `closed`; a deleted definition SHALL be reported as an error. It SHALL record a `change` event for upserts under a change directory in a watched project when that change's `proposal.md` names the campaign in its `## Campaign` section, reading the proposal the first time the change id is seen and again when `proposal.md` changes, and grouping one poll's entries for a change into one event that lists the changed paths. Upserts under the archive path of a known change SHALL produce one event marked `archived`. It SHALL record a `document` event for any other upsert under `.reffy/artifacts/<campaign>-` in a watched project.
+The watcher SHALL record a `definition` event when the orchestrator's definition is upserted, refresh its cached copy, and stop watching a campaign whose state becomes `closed`; a deleted definition SHALL be reported as an error. It SHALL record a `change` event for upserts under a change directory in a watched project when that change's `proposal.md` names the campaign in its `## Campaign` section, reading the proposal the first time the change id is seen and again when `proposal.md` changes, and grouping one poll's entries for a change into one event that lists the changed paths. Upserts under the archive path of a change known to name the campaign SHALL produce one event marked `archived`; for a change the watcher has not seen before, it SHALL read the archived `proposal.md` once to decide. It SHALL record a `document` event for any other upsert under `.reffy/artifacts/<campaign>-` in a watched project.
 
 #### Scenario: One event per change per poll
 - **WHEN** a watched project pushes six files of a campaign-linked change
@@ -71,6 +71,11 @@ The watcher SHALL record a `definition` event when the orchestrator's definition
 #### Scenario: Campaign section added later
 - **WHEN** a change first seen without a `## Campaign` section later has its `proposal.md` updated to name the campaign
 - **THEN** that update is recorded as a `change` event
+
+#### Scenario: Change archived before the watcher saw it
+- **WHEN** a watched project archives a campaign-linked change whose earlier revisions predate the watcher
+- **THEN** the watcher reads the archived proposal once
+- **AND** the inbox gains one `change` event marked `archived`
 
 #### Scenario: Campaign closes
 - **WHEN** the orchestrator publishes the definition with state `closed`

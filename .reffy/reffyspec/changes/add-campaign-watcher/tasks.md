@@ -33,4 +33,4 @@
 ## 7. Verification
 - [x] 7.1 Run `pnpm check`, `pnpm build`, and `pnpm test`.
 - [x] 7.2 Run `reffy plan validate add-campaign-watcher` and `reffy validate`.
-- [ ] 7.3 After paseo-core deploys the feed, run a live check in a test campaign: backfill, a message round trip through the inbox, a revised and an archived contract, and a count of the requests made.
+- [x] 7.3 After paseo-core deploys the feed, run a live check in a test campaign: backfill, a message round trip through the inbox, a revised and an archived contract, and a count of the requests made.
