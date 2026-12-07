@@ -469,6 +469,7 @@ interface PlanCliArgs {
   repoRoot: string;
   changeId: string;
   campaign?: string;
+  capabilities: string[];
   title?: string;
   artifactFilters: string[];
   includeAllArtifacts: boolean;
@@ -504,7 +505,7 @@ function getPlanPositionalArgs(argv: string[]): string[] {
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--repo" || arg === "--output" || arg === "--change-id" || arg === "--title" || arg === "--artifacts" || arg === "--target") {
+    if (arg === "--repo" || arg === "--output" || arg === "--change-id" || arg === "--title" || arg === "--artifacts" || arg === "--target" || arg === "--capability" || arg === "--campaign") {
       i += 1;
       continue;
     }
@@ -689,7 +690,7 @@ function skillUsage(): string {
 function planUsage(): string {
   return [
     "Usage:",
-    "  reffy plan create --change-id ID [--repo PATH] [--artifacts file1.md,file2.md|--all] [--title TEXT] [--campaign NAME]",
+    "  reffy plan create --change-id ID [--repo PATH] [--artifacts file1.md,file2.md|--all] [--title TEXT] [--capability NAME]... [--campaign NAME]",
     "  reffy plan validate <change-id> [--repo PATH] [--output text|json]",
     "  reffy plan list [--repo PATH] [--output text|json]",
     "  reffy plan show <change-id> [--repo PATH] [--output text|json]",
@@ -700,6 +701,7 @@ function planUsage(): string {
     "  --title TEXT       Human-readable proposal title",
     "  --artifacts LIST   Comma-separated artifact filenames or ids to link",
     "  --all              Use all indexed artifacts as planning inputs",
+    "  --capability NAME  Scaffold a spec delta for this capability (repeatable or comma-separated; default: derived from the change id)",
     "  --campaign NAME    Name the campaign this change serves in a '## Campaign' section",
     "  --force            Overwrite an existing non-empty change directory",
   ].join("\n");
@@ -850,6 +852,7 @@ function parsePlanArgs(argv: string[]): PlanCliArgs {
     repoRoot,
     changeId: "",
     artifactFilters: [],
+    capabilities: [],
     includeAllArtifacts: false,
     overwrite: false,
   };
@@ -904,6 +907,18 @@ function parsePlanArgs(argv: string[]): PlanCliArgs {
     }
     if (arg === "--all") {
       args.includeAllArtifacts = true;
+      continue;
+    }
+    if (arg === "--capability") {
+      const value = argv[i + 1];
+      if (!value) throw new Error("--capability requires a capability name");
+      args.capabilities.push(...value.split(",").map((entry) => entry.trim()).filter(Boolean));
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith("--capability=")) {
+      const value = arg.split("=", 2)[1] ?? "";
+      args.capabilities.push(...value.split(",").map((entry) => entry.trim()).filter(Boolean));
       continue;
     }
     if (arg === "--campaign") {
@@ -2506,6 +2521,7 @@ async function main(): Promise<number> {
         includeAllArtifacts: parsed.includeAllArtifacts,
         overwrite: parsed.overwrite,
         campaign: parsed.campaign,
+        capabilities: parsed.capabilities,
       });
       const payload = { status: "ok", command: "plan", subcommand: "create", ...result };
       if (output === "json") {
@@ -2513,6 +2529,7 @@ async function main(): Promise<number> {
       } else {
         console.log(`Created ${result.change_dir}`);
         console.log(`Artifacts linked: ${String(result.linked_artifacts)}`);
+        console.log(`Capabilities: ${result.capabilities.map((entry) => `${entry.name} (${entry.status})`).join(", ")}`);
         for (const file of result.written_files) {
           console.log(`- ${file}`);
         }
@@ -2835,6 +2852,9 @@ async function main(): Promise<number> {
       console.log(
         `Reindex complete: added=${String(reindex.added)} removed=${String(reindex.removed)} total=${String(reindex.total)}`,
       );
+      if (reindex.planning_outputs_updated > 0) {
+        console.log(`Planning outputs reconciled for ${String(reindex.planning_outputs_updated)} artifact(s)`);
+      }
     }
     return 0;
   }

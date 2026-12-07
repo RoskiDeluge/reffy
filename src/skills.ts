@@ -260,6 +260,10 @@ export const KNOWN_COMMANDS: readonly string[] = [
   "reffy remote workspace delete",
   "reffy remote project register",
   "reffy remote project list",
+  "reffy campaign init",
+  "reffy campaign join",
+  "reffy campaign message new",
+  "reffy campaign close",
   "reffy diagram render",
   "reffy skill list",
   "reffy skill show",
@@ -283,7 +287,13 @@ function commandHead(command: string): string {
 }
 
 const COMMAND_FLAGS: Record<string, readonly string[]> = {
-  "reffy plan create": ["--change-id", "--title", "--artifacts", "--all", "--force"],
+  "reffy plan create": ["--change-id", "--title", "--artifacts", "--all", "--capability", "--campaign", "--force"],
+  "reffy campaign init": ["--goal", "--workspace-id", "--workplan"],
+  "reffy campaign join": ["--orchestrator", "--workspace-id", "--env-file"],
+  "reffy campaign message new": [
+    "--to", "--kind", "--slug", "--title", "--replies-to", "--corrects", "--withdraws",
+    "--contract-project", "--contract-path", "--contract-digest",
+  ],
   "reffy skill validate": ["--standard"],
   "reffy skill export": ["--target"],
   "reffy remote init": ["--workspace-id", "--endpoint", "--manager-pod", "--manager-actor", "--provision", "--create", "--resolve", "--label", "--env-file"],
@@ -375,18 +385,20 @@ Use this when you have raw ideation, exploration, or research context to capture
     name: "create-change",
     description: "Create a ReffySpec proposal from ideation artifacts. Use when asked to plan a new change, write a proposal, or turn captured research into implementation tasks and spec deltas.",
     triggers: ["new change", "plan create", "turn artifact into proposal"],
-    commands: ["reffy plan create", "reffy plan validate"],
+    commands: ["reffy spec list", "reffy plan create", "reffy reindex", "reffy plan validate"],
     body: `## When to use this skill
 Use this when ideation has converged and you are ready to scaffold a formal ReffySpec change from one or more artifacts.
 
 ## Steps
 1. Pick the source artifacts in \`.reffy/artifacts/\` that inform the change.
-2. Run \`reffy plan create --change-id <kebab-id> --artifacts <files> --title "<title>"\`.
-3. Fill in the scaffolded \`proposal.md\`, \`design.md\`, \`tasks.md\`, and \`specs/<capability>/spec.md\` deltas.
+2. Pick the capabilities the change affects. Prefer existing ones (\`reffy spec list\`) and name new ones for what they describe, not for the change verb.
+3. Run \`reffy plan create --change-id <kebab-id> --artifacts <files> --title "<title>" --capability <name>\`, repeating \`--capability\` for each capability. The output labels each one \`existing\` or \`new\`; a \`new\` label on a name you meant to reuse is a typo.
+4. Fill in the scaffolded \`proposal.md\`, \`design.md\`, \`tasks.md\`, and \`specs/<capability>/spec.md\` deltas.
    Each delta requirement needs at least one \`#### Scenario:\`.
+   If you rename a delta folder or add one later, run \`reffy reindex\` so the linked artifacts record the new paths.
    This tree is exhaustive: put durable decisions in \`design.md\`, checklist work in \`tasks.md\`, and exploratory context in indexed \`.reffy/artifacts/\` instead of adding change-local files.
-4. For renames, use paired \`FROM: ### Requirement: Old Name\` and \`TO: ### Requirement: New Name\` lines under \`## RENAMED Requirements\`; rename pairs do not need scenarios.
-5. Run \`reffy plan validate <change-id>\` and resolve every error before implementing.
+5. For renames, use paired \`FROM: ### Requirement: Old Name\` and \`TO: ### Requirement: New Name\` lines under \`## RENAMED Requirements\`; rename pairs do not need scenarios.
+6. Run \`reffy plan validate <change-id>\` and resolve every error before implementing.
 
 ## Failure modes
 - If validation reports a missing scenario block, add at least one scenario to each requirement.

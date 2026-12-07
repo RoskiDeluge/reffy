@@ -19,9 +19,11 @@ Earlier releases are available in the [GitHub release history](https://github.co
   - `reffy campaign message new <name>` writes `<name>-msg-<from>-to-<to>-<NNN>-<slug>.md` with the next number from the local tree and YAML frontmatter of kind `ask`, `answer`, `ack`, `correction`, or `notice`, with the references each kind needs.
   - `reffy plan create --campaign <name>` adds a `## Campaign` section to the proposal, and `reffy plan validate` checks it.
   - `reffy validate` checks campaign definitions, manifest entries, and this project's campaign messages. Repositories without campaigns and messages of campaigns the project does not belong to are unaffected.
+- `reffy plan create --capability <name>` scaffolds a spec delta for each named capability (repeat the option or separate names with commas), lists them all in the proposal, and records every file in the linked artifacts' `derived_outputs`. The output labels each capability `existing` or `new`. Without the option the capability is still derived from the change ID.
+- `reffy reindex` reconciles the planning outputs of active changes: after a delta folder is renamed or added by hand, the linked artifacts record the change's current `proposal.md`, `tasks.md`, `design.md`, and spec files, and drop paths that no longer exist. Archived changes and missing change directories are left for `reffy validate` to report.
 
 ### Upgrading
-- Run `reffy init` in each project to refresh the `sync-remote` skill and the managed instructions, which now describe campaigns.
+- Run `reffy init` in each project to refresh the `sync-remote` and `create-change` skills and the managed instructions, which now describe campaigns.
 
 ## [1.12.2] - 2026-11-25
 

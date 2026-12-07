@@ -2628,3 +2628,105 @@ describe("cli campaign", () => {
     expect((await readManifest(repo.manifestPath)).campaigns).toBeUndefined();
   });
 });
+
+describe("cli plan create capabilities and reindex reconciliation", () => {
+  const changePath = (...parts: string[]) => [".reffy/reffyspec/changes", ...parts].join("/");
+  const derivedOutputs = async (manifestPath: string, filename = "idea.md") => {
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as { artifacts: Array<{ filename: string; derived_outputs?: string[] }> };
+    return manifest.artifacts.find((artifact) => artifact.filename === filename)?.derived_outputs ?? [];
+  };
+
+  async function repoWithIdea() {
+    const repo = await createTempRepo();
+    await addArtifact(repo, { filename: "idea.md", content: "# Idea\n\n## Problem\nSomething.\n" });
+    await addArtifact(repo, { filename: "other.md", content: "# Other\n" });
+    await mkdir(path.join(repo.repoRoot, PLANNING_ROOT, "specs", "remote-sync"), { recursive: true });
+    await writeFile(path.join(repo.repoRoot, PLANNING_ROOT, "specs", "remote-sync", "spec.md"), [
+      "# remote-sync Specification", "", "## Purpose", "Sync.", "", "## Requirements", "",
+      "### Requirement: Sync", "The system SHALL sync.", "", "#### Scenario: Sync runs", "- **WHEN** a push runs", "- **THEN** documents sync", "",
+    ].join("\n"), "utf8");
+    return repo;
+  }
+
+  it("scaffolds one delta per capability, labels existing and new, and records every file", async () => {
+    const repo = await repoWithIdea();
+    const result = await runCli([
+      "plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed", "--artifacts", "idea.md",
+      "--capability", "remote-sync", "--capability", "campaign-coordination,remote-sync", "--output", "json",
+    ]);
+    expect(result.code).toBe(0);
+    const parsed = JSON.parse(result.stdout) as { capabilities: unknown; written_files: string[] };
+    expect(parsed.capabilities).toEqual([
+      { name: "remote-sync", status: "existing" },
+      { name: "campaign-coordination", status: "new" },
+    ]);
+    expect(parsed.written_files).toEqual(expect.arrayContaining([
+      changePath("add-feed", "specs", "remote-sync", "spec.md"),
+      changePath("add-feed", "specs", "campaign-coordination", "spec.md"),
+    ]));
+    const proposal = await readFile(path.join(repo.repoRoot, PLANNING_ROOT, "changes", "add-feed", "proposal.md"), "utf8");
+    expect(proposal).toContain("- Affected specs: `remote-sync`, `campaign-coordination`");
+    expect(await derivedOutputs(repo.manifestPath)).toEqual(expect.arrayContaining(parsed.written_files));
+    expect((await runCli(["plan", "validate", "add-feed", "--repo", repo.repoRoot])).code).toBe(0);
+    expect((await runCli(["validate", "--repo", repo.repoRoot])).code).toBe(0);
+
+    const text = await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-more", "--artifacts", "idea.md", "--capability", "remote-sync"]);
+    expect(text.stdout).toContain("Capabilities: remote-sync (existing)");
+  });
+
+  it("rejects a capability that is not kebab-case before writing files", async () => {
+    const repo = await repoWithIdea();
+    const result = await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed", "--capability", "Remote_Sync"]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toMatch(/kebab-case: Remote_Sync/);
+    await expect(access(path.join(repo.repoRoot, PLANNING_ROOT, "changes", "add-feed"))).rejects.toThrow();
+  });
+
+  it("keeps the derived capability without the option", async () => {
+    const repo = await repoWithIdea();
+    const result = await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed", "--artifacts", "idea.md", "--output", "json"]);
+    expect(result.code).toBe(0);
+    expect((JSON.parse(result.stdout) as { capabilities: unknown }).capabilities).toEqual([{ name: "feed", status: "new" }]);
+  });
+
+  it("reconciles a renamed delta and a hand-added delta on reindex", async () => {
+    const repo = await repoWithIdea();
+    expect((await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed", "--artifacts", "idea.md"])).code).toBe(0);
+    const specs = path.join(repo.repoRoot, PLANNING_ROOT, "changes", "add-feed", "specs");
+    await rm(path.join(specs, "feed"), { recursive: true });
+    await mkdir(path.join(specs, "remote-sync"), { recursive: true });
+    await writeFile(path.join(specs, "remote-sync", "spec.md"), "## ADDED Requirements\n", "utf8");
+    await mkdir(path.join(specs, "manifest-identity"), { recursive: true });
+    await writeFile(path.join(specs, "manifest-identity", "spec.md"), "## ADDED Requirements\n", "utf8");
+    expect((await runCli(["validate", "--repo", repo.repoRoot])).code).not.toBe(0);
+
+    const reindex = await runCli(["reindex", "--repo", repo.repoRoot, "--output", "json"]);
+    expect(reindex.code).toBe(0);
+    expect((JSON.parse(reindex.stdout) as { planning_outputs_updated: number }).planning_outputs_updated).toBe(1);
+    const outputs = await derivedOutputs(repo.manifestPath);
+    expect(outputs).not.toContain(changePath("add-feed", "specs", "feed", "spec.md"));
+    expect(outputs).toEqual(expect.arrayContaining([
+      changePath("add-feed", "proposal.md"),
+      changePath("add-feed", "specs", "manifest-identity", "spec.md"),
+      changePath("add-feed", "specs", "remote-sync", "spec.md"),
+    ]));
+    expect(await derivedOutputs(repo.manifestPath, "other.md")).toEqual([]);
+    expect((await runCli(["validate", "--repo", repo.repoRoot])).code).toBe(0);
+
+    const again = await runCli(["reindex", "--repo", repo.repoRoot, "--output", "json"]);
+    expect((JSON.parse(again.stdout) as { planning_outputs_updated: number }).planning_outputs_updated).toBe(0);
+  });
+
+  it("leaves outputs of absent change directories for validation to report", async () => {
+    const repo = await repoWithIdea();
+    expect((await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed", "--artifacts", "idea.md"])).code).toBe(0);
+    const before = await derivedOutputs(repo.manifestPath);
+    await rm(path.join(repo.repoRoot, PLANNING_ROOT, "changes", "add-feed"), { recursive: true });
+    const reindex = await runCli(["reindex", "--repo", repo.repoRoot, "--output", "json"]);
+    expect((JSON.parse(reindex.stdout) as { planning_outputs_updated: number }).planning_outputs_updated).toBe(0);
+    expect(await derivedOutputs(repo.manifestPath)).toEqual(before);
+    const validate = await runCli(["validate", "--repo", repo.repoRoot]);
+    expect(validate.code).not.toBe(0);
+    expect(`${validate.stdout}${validate.stderr}`).toMatch(/derived_outputs file is missing/);
+  });
+});

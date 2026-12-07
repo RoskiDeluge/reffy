@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { createManifest, inferArtifactType, normalizeManifest, validateManifest } from "./manifest.js";
+import { DEFAULT_PLANNING_RELATIVE_DIR, resolveCanonicalPlanningPath } from "./planning-paths.js";
 import { resolveRefsDir } from "./refs-paths.js";
 import type { Artifact, CampaignMembership, Manifest } from "./types.js";
 
@@ -166,7 +167,7 @@ export class ReferencesStore {
     return artifact;
   }
 
-  public async reindexArtifacts(): Promise<{ added: number; removed: number; total: number }> {
+  public async reindexArtifacts(): Promise<{ added: number; removed: number; total: number; planning_outputs_updated: number }> {
     const manifest = await this.readManifest();
     const entries = await fs.readdir(this.artifactsDir, { withFileTypes: true });
     const filesOnDisk = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
@@ -221,12 +222,80 @@ export class ReferencesStore {
       added += 1;
     }
 
-    if (added > 0 || removed > 0 || updated > 0) {
+    const planningOutputsUpdated = await this.reconcileActiveChangeOutputs(manifest);
+
+    if (added > 0 || removed > 0 || updated > 0 || planningOutputsUpdated > 0) {
       manifest.updated_at = utcNow();
       await this.writeManifest(manifest);
     }
 
-    return { added, removed, total: manifest.artifacts.length };
+    return { added, removed, total: manifest.artifacts.length, planning_outputs_updated: planningOutputsUpdated };
+  }
+
+  /**
+   * For each artifact linked to an active change (by `related_changes` or by a recorded output under
+   * the change directory), drop recorded outputs under that directory that are no longer files and
+   * record the change's planning files that are not yet recorded. Archived changes, absent change
+   * directories, and outputs outside the change directory are left alone. Returns the number of
+   * artifacts updated; mutates `manifest` in place.
+   */
+  private async reconcileActiveChangeOutputs(manifest: Manifest): Promise<number> {
+    const changesPrefix = `${DEFAULT_PLANNING_RELATIVE_DIR}/changes/`;
+    const planningFilesByChange = new Map<string, string[] | null>();
+    const planningFiles = async (changeId: string): Promise<string[] | null> => {
+      if (planningFilesByChange.has(changeId)) return planningFilesByChange.get(changeId) ?? null;
+      const changeDir = resolveCanonicalPlanningPath(this.repoRoot, "changes", changeId);
+      const dirStat = await fs.stat(changeDir).catch(() => null);
+      let files: string[] | null = null;
+      if (dirStat?.isDirectory()) {
+        files = [];
+        for (const name of ["proposal.md", "tasks.md", "design.md"]) {
+          const fileStat = await fs.stat(path.join(changeDir, name)).catch(() => null);
+          if (fileStat?.isFile()) files.push(`${changesPrefix}${changeId}/${name}`);
+        }
+        const specEntries = await fs.readdir(path.join(changeDir, "specs"), { withFileTypes: true }).catch(() => []);
+        for (const entry of specEntries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
+          const specStat = await fs.stat(path.join(changeDir, "specs", entry.name, "spec.md")).catch(() => null);
+          if (specStat?.isFile()) files.push(`${changesPrefix}${changeId}/specs/${entry.name}/spec.md`);
+        }
+      }
+      planningFilesByChange.set(changeId, files);
+      return files;
+    };
+
+    let updatedArtifacts = 0;
+    for (const artifact of manifest.artifacts) {
+      const outputs = artifact.derived_outputs ?? [];
+      const changeIds = new Set((artifact.related_changes ?? []).filter((id) => id && !id.includes("/") && id !== "archive"));
+      for (const output of outputs) {
+        const normalized = output.replace(/\\/g, "/");
+        if (!normalized.startsWith(changesPrefix)) continue;
+        const changeId = normalized.slice(changesPrefix.length).split("/")[0];
+        if (changeId && changeId !== "archive") changeIds.add(changeId);
+      }
+      if (changeIds.size === 0) continue;
+
+      let nextOutputs = [...outputs];
+      for (const changeId of changeIds) {
+        const files = await planningFiles(changeId);
+        if (files === null) continue;
+        const changeDirPrefix = `${changesPrefix}${changeId}/`;
+        const present = new Set(files);
+        nextOutputs = nextOutputs.filter((output) => {
+          const normalized = output.replace(/\\/g, "/");
+          return !normalized.startsWith(changeDirPrefix) || present.has(normalized);
+        });
+        const recorded = new Set(nextOutputs.map((output) => output.replace(/\\/g, "/")));
+        nextOutputs.push(...files.filter((file) => !recorded.has(file)));
+      }
+
+      const changed = nextOutputs.length !== outputs.length || nextOutputs.some((output, index) => output !== outputs[index]);
+      if (!changed) continue;
+      artifact.derived_outputs = nextOutputs;
+      artifact.updated_at = utcNow();
+      updatedArtifacts += 1;
+    }
+    return updatedArtifacts;
   }
 
   public async validateManifest() {

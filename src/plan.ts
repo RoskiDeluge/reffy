@@ -19,6 +19,13 @@ export interface CreatePlanInput {
   overwrite?: boolean;
   /** Campaign this change serves, written as a `## Campaign` section. The caller checks membership. */
   campaign?: string;
+  /** Capabilities to scaffold spec deltas for. Defaults to one name derived from the change id. */
+  capabilities?: string[];
+}
+
+export interface PlanCapability {
+  name: string;
+  status: "existing" | "new";
 }
 
 export interface CreatePlanResult {
@@ -27,6 +34,7 @@ export interface CreatePlanResult {
   selected_artifacts: string[];
   written_files: string[];
   linked_artifacts: number;
+  capabilities: PlanCapability[];
 }
 
 interface ArtifactPlanningInput {
@@ -44,6 +52,8 @@ interface PlanningSignals {
   openQuestions: string[];
   acceptanceCriteria: string[];
 }
+
+const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function normalizeKebab(value: string): string {
   return value
@@ -124,7 +134,11 @@ function buildWhyText(signals: PlanningSignals, artifactCount: number): string {
   return summary;
 }
 
-function buildImpactText(capabilityId: string, signals: PlanningSignals): string {
+function formatCapabilityList(capabilityIds: string[]): string {
+  return capabilityIds.map((id) => `\`${id}\``).join(", ");
+}
+
+function buildImpactText(capabilityIds: string[], signals: PlanningSignals): string {
   const codeAreas: string[] = [];
   for (const item of signals.proposedFeatures) {
     const lowered = item.toLowerCase();
@@ -136,7 +150,7 @@ function buildImpactText(capabilityId: string, signals: PlanningSignals): string
 
   const affectedCode = codeAreas.length > 0 ? codeAreas.join(", ") : "to be filled in during proposal refinement";
   return `## Impact
-- Affected specs: \`${capabilityId}\`
+- Affected specs: ${formatCapabilityList(capabilityIds)}
 - Affected code: ${affectedCode}`;
 }
 
@@ -196,7 +210,7 @@ async function loadArtifactPlanningInputs(store: StoreLike, artifacts: Artifact[
 
 function buildProposal(
   title: string,
-  capabilityId: string,
+  capabilityIds: string[],
   artifactInputs: ArtifactPlanningInput[],
   campaign?: string,
 ): string {
@@ -208,7 +222,7 @@ function buildProposal(
   const changeBullets =
     signals.proposedFeatures.length > 0
       ? signals.proposedFeatures.map((item) => `- ${item}`).join("\n")
-      : `- Create or update the \`${capabilityId}\` capability.\n- Generate initial proposal, tasks, and spec delta scaffolds from selected Reffy artifacts.\n- Preserve explicit traceability back to the source planning artifacts.`;
+      : `- Create or update the ${formatCapabilityList(capabilityIds)} ${capabilityIds.length === 1 ? "capability" : "capabilities"}.\n- Generate initial proposal, tasks, and spec delta scaffolds from selected Reffy artifacts.\n- Preserve explicit traceability back to the source planning artifacts.`;
 
   return `# Change: ${title}
 
@@ -218,7 +232,7 @@ ${buildWhyText(signals, artifactInputs.length)}
 ## What Changes
 ${changeBullets}
 
-${buildImpactText(capabilityId, signals)}
+${buildImpactText(capabilityIds, signals)}
 ${campaign ? `\n## Campaign\n${campaign}\n` : ""}
 ## Supersedes
 _Optional. If this change reverses or replaces the direction of a prior change (a pivot, deprecation, or wind-down), name the prior change-id(s) here, e.g. \`- add-old-direction\`. Leave as "None" otherwise. The spec delta remains the authoritative record of what changed; this is a navigational pointer._
@@ -342,17 +356,24 @@ export async function createPlanScaffold(store: StoreLike, input: CreatePlanInpu
   }
 
   const title = input.title?.trim() || deriveTitle(changeId);
-  const capabilityId = normalizeKebab(deriveCapabilityId(changeId));
+  const requestedCapabilities = Array.from(new Set((input.capabilities ?? []).map((entry) => entry.trim()).filter(Boolean)));
+  for (const name of requestedCapabilities) {
+    if (!KEBAB_CASE.test(name)) throw new Error(`Capability names must be kebab-case: ${name}`);
+  }
+  const capabilityIds = requestedCapabilities.length > 0 ? requestedCapabilities : [normalizeKebab(deriveCapabilityId(changeId))];
+  const capabilities: PlanCapability[] = [];
+  for (const name of capabilityIds) {
+    const canonical = await fs.stat(resolveCanonicalPlanningPath(store.repoRoot, "specs", name, "spec.md")).catch(() => null);
+    capabilities.push({ name, status: canonical?.isFile() ? "existing" : "new" });
+  }
   const artifactInputs = await loadArtifactPlanningInputs(store, selected);
   const changeDir = resolveCanonicalPlanningPath(store.repoRoot, "changes", changeId);
-  const specDir = path.join(changeDir, "specs", capabilityId);
   await ensureEmptyChangeDir(changeDir, input.overwrite ?? false);
-  await fs.mkdir(specDir, { recursive: true });
 
   const files = [
     {
       rel: path.join(DEFAULT_PLANNING_RELATIVE_DIR, "changes", changeId, "proposal.md"),
-      content: buildProposal(title, capabilityId, artifactInputs, input.campaign),
+      content: buildProposal(title, capabilityIds, artifactInputs, input.campaign),
     },
     {
       rel: path.join(DEFAULT_PLANNING_RELATIVE_DIR, "changes", changeId, "tasks.md"),
@@ -362,10 +383,10 @@ export async function createPlanScaffold(store: StoreLike, input: CreatePlanInpu
       rel: path.join(DEFAULT_PLANNING_RELATIVE_DIR, "changes", changeId, "design.md"),
       content: buildDesign(artifactInputs),
     },
-    {
+    ...capabilityIds.map((capabilityId) => ({
       rel: path.join(DEFAULT_PLANNING_RELATIVE_DIR, "changes", changeId, "specs", capabilityId, "spec.md"),
       content: buildSpecDelta(deriveRequirementTitle(title), artifactInputs),
-    },
+    })),
   ];
 
   for (const file of files) {
@@ -387,5 +408,6 @@ export async function createPlanScaffold(store: StoreLike, input: CreatePlanInpu
     selected_artifacts: selected.map((artifact) => artifact.filename),
     written_files: writtenFiles,
     linked_artifacts: linkResult.linked,
+    capabilities,
   };
 }

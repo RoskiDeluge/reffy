@@ -84,6 +84,16 @@ If none were used:
 No Reffy references used.
 ```
 
+## Campaigns
+
+A campaign coordinates work across projects in a shared workspace. The orchestrator owns the definition at `.reffy/campaigns/<name>.json`; each participant records a pointer in its manifest's `campaigns` array.
+
+- Orchestrator: `reffy campaign init <name> --goal "<goal>"`, edit the definition (participants, milestones), validate, then publish. `reffy campaign close <name>` ends it.
+- Participant: `reffy campaign join <name> --orchestrator <project-id>` after the orchestrator has published the definition.
+- Messages: write them with `reffy campaign message new <name> --to <project-id|all> --kind <ask|answer|ack|correction|notice> --slug <slug>`. The command assigns the number and frontmatter; do not number messages by hand, and never edit a published message. Send a correction instead.
+- Linked changes: `reffy plan create --campaign <name>` adds a `## Campaign` section to the proposal.
+- Loading these instructions does not authorize publishing; push only when the request calls for it.
+
 ## Artifact Conventions
 
 - Treat `.reffy/` as a repository-local guidance and ideation context layer.
