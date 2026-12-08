@@ -6,6 +6,8 @@ Earlier releases are available in the [GitHub release history](https://github.co
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-08
+
 ### Changed
 - **Breaking:** `reffy plan create` requires `--artifacts <files>` or `--all` when the manifest has artifacts. Without either it fails before writing anything and lists the indexed artifacts. It no longer links a new change to every artifact by default. The output reports how many artifacts were linked out of how many are indexed, and warns when `--all` links them all. A repository with no artifacts needs neither option.
 - `reffy remote push` sends only the documents its plan marks as added or updated, so push counts reflect real content changes rather than the size of the local tree. Output adds an unchanged count, `imported` counts documents sent, and a push with nothing to add, update, or delete makes no remote changes and leaves `last_imported_at` as it was.
