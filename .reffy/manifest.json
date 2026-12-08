@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-03-19T23:54:59.641Z",
-  "updated_at": "2026-12-07T21:18:35.294Z",
+  "updated_at": "2026-12-08T09:20:31.350Z",
   "project_id": "reffy",
   "workspace_ids": [
     "nuveris-v1"
@@ -899,6 +899,28 @@
         ".reffy/reffyspec/changes/archive/2026-12-07-update-provision-pod-auth/design.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-update-provision-pod-auth/specs/remote-workspace-manager/spec.md"
       ]
+    },
+    {
+      "id": "e161e716-fd38-410c-9065-554af21ad09d",
+      "name": "plan create explicit artifacts",
+      "filename": "plan-create-explicit-artifacts.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 2363,
+      "tags": [],
+      "created_at": "2026-12-07T21:23:45.903Z",
+      "updated_at": "2026-12-07T21:23:45.903Z"
+    },
+    {
+      "id": "49ff976d-c93f-4008-bbcf-d993fa9be0db",
+      "name": "reconstitution msg reffy to nuveris 010 campaign features for orchestration",
+      "filename": "reconstitution-msg-reffy-to-nuveris-010-campaign-features-for-orchestration.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 7455,
+      "tags": [],
+      "created_at": "2026-12-08T09:20:31.349Z",
+      "updated_at": "2026-12-08T09:20:31.349Z"
     }
   ]
 }
