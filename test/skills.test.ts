@@ -12,6 +12,8 @@ import {
   scaffoldManagedSkills,
   validateSkills,
   MANAGED_SKILLS,
+  SPIRIT_TEMPLATE,
+  isSpiritTemplate,
 } from "../src/skills.js";
 import { createTempRepo } from "./helpers.js";
 
@@ -146,5 +148,29 @@ describe("command-reference staleness", () => {
     await writeSkill(repo.repoRoot, "drifty", ['---', 'name: drifty', 'description: d', 'triggers: ["t"]', 'commands: ["reffy doctor", "reffy frobnicate"]', 'managed: false', '---', 'body'].join("\n"));
     const drift = await findCommandDrift(repo.repoRoot);
     expect(drift).toEqual([{ skill: "drifty", command: "reffy frobnicate" }]);
+  });
+});
+
+describe("grant and entry-point guidance", () => {
+  const body = (name: string) => MANAGED_SKILLS.find((skill) => skill.name === name)?.body ?? "";
+
+  it("makes handing over credentials by digest the default in the spirit and watcher skills", () => {
+    expect(body("spirit")).toMatch(/Hand over credentials by digest/);
+    expect(body("spirit")).toMatch(/sends only the credential's SHA-256 digest/);
+    expect(body("watcher")).toMatch(/answered with a digest, never with the credential/);
+  });
+
+  it("prompts for the entry-point rule in the template's Never does section", () => {
+    const neverDoes = SPIRIT_TEMPLATE.slice(SPIRIT_TEMPLATE.indexOf("## Never does"), SPIRIT_TEMPLATE.indexOf("## Speaks with"));
+    expect(neverDoes).toMatch(/no unauthenticated request reaches its application code/);
+  });
+
+  it("treats the current and the previous template as unedited, and an edited file as written", async () => {
+    const previous = await readFile(path.join(process.cwd(), "test/fixtures/spirit-template-v1.md"), "utf8");
+    expect(previous).not.toBe(SPIRIT_TEMPLATE);
+    expect(isSpiritTemplate(SPIRIT_TEMPLATE)).toBe(true);
+    expect(isSpiritTemplate(previous)).toBe(true);
+    expect(isSpiritTemplate(`${previous}\n\n`)).toBe(true);
+    expect(isSpiritTemplate(previous.replace("_The shape this project keeps", "Reffy is the broker. _The shape this project keeps"))).toBe(false);
   });
 });

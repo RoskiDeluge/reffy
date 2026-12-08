@@ -21,6 +21,14 @@ Use this at the start of a session and before any decision that touches another 
    - **Stop for the human** when `spirit.md` lists the action as human-only, or when it spends money, publishes outside the workspace, or handles credentials.
 4. When a request conflicts with what this project never does, decline or refer it, and say which boundary applies.
 
+## Granting access between projects
+Hand over credentials by digest. This is the default for any grant between projects.
+1. The project that will hold the credential generates it and keeps it in its own `.env` or secret store.
+2. It sends only the credential's SHA-256 digest, in a campaign message.
+3. The provider records the digest and checks presented credentials against it.
+
+Plaintext never crosses between projects, not even through files. Never write a credential into a document or message; refer to where it is kept.
+
 ## Failure modes
 - If `spirit.md` still holds the template text, the project has not written its spirit yet. Act conservatively and suggest that the human fill it in; `reffy doctor` reports this too.
 - Never write credentials into `spirit.md` or any Reffy document. Refer to where they are kept instead.

@@ -32,6 +32,7 @@ Earlier releases are available in the [GitHub release history](https://github.co
   - Two limits: the watcher sees only documents written after the workspace's change feed was deployed, and backfill covers campaign artifacts, so linked changes that already exist appear at their next revision.
   - `reffy campaign list` uses the watcher's cached definitions and makes no request for a campaign it has watched.
 - A `watcher` managed skill with scheduling, exit-code, quota, and trust guidance.
+- Credentials between projects are handed over by digest. The `spirit` skill makes it the default for any grant: the holder generates and keeps the credential and sends only its SHA-256 digest. The `watcher` skill says to answer any request for a credential with a digest. The `spirit.md` template's "Never does" prompt asks a project that serves an endpoint to state that no unauthenticated request reaches its application code. `reffy doctor` still warns for a `spirit.md` left as the earlier template.
 - `reffy reindex` reconciles the planning outputs of active changes: after a delta folder is renamed or added by hand, the linked artifacts record the change's current `proposal.md`, `tasks.md`, `design.md`, and spec files, and drop paths that no longer exist. Archived changes and missing change directories are left for `reffy validate` to report.
 
 ### Upgrading
