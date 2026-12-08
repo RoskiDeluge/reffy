@@ -456,7 +456,7 @@ Use this when a request changes direction rather than adding to it: a pivot, dep
 
 ## Steps
 1. Run \`reffy plan list\` to identify the prior change-id(s) whose direction this reverses or replaces.
-2. Run \`reffy plan create --change-id <kebab-id> --title "<title>"\` for the new change.
+2. Run \`reffy plan create --change-id <kebab-id> --artifacts <files> --title "<title>"\` for the new change, naming the artifacts that motivate the reversal.
 3. Author the spec delta with \`REMOVED\`/\`MODIFIED\` requirements (not \`ADDED\`) that retire or rewrite the superseded behavior. The delta is the authoritative record of what changed.
 4. In \`proposal.md\`, fill the \`## Supersedes\` section with the prior change-id(s) — a navigational pointer that keeps the lineage explicit.
 5. Pair the change with code-removal / migration tasks in \`tasks.md\`.

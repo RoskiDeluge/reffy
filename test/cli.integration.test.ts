@@ -913,7 +913,7 @@ describe("cli plan create", () => {
     });
 
     const result = await runCli(
-      ["plan", "create", "--repo", repo.repoRoot, "--change-id", "fix-prototype-collision", "--output", "json"],
+      ["plan", "create", "--repo", repo.repoRoot, "--change-id", "fix-prototype-collision", "--all", "--output", "json"],
     );
     expect(result.code).toBe(0);
 
@@ -2930,6 +2930,42 @@ describe("cli plan create capabilities and reindex reconciliation", () => {
     return repo;
   }
 
+  it("refuses plan create without --artifacts or --all and writes nothing", async () => {
+    const repo = await repoWithIdea();
+    const manifestBefore = await readFile(repo.manifestPath, "utf8");
+    const result = await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed"]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toMatch(/--artifacts/);
+    expect(result.stderr).toMatch(/--all/);
+    expect(result.stderr).toMatch(/- idea\.md/);
+    expect(result.stderr).toMatch(/- other\.md/);
+    await expect(access(path.join(repo.repoRoot, PLANNING_ROOT, "changes", "add-feed"))).rejects.toThrow();
+    expect(await readFile(repo.manifestPath, "utf8")).toBe(manifestBefore);
+  });
+
+  it("reports linked of indexed artifacts, and warns when --all links every one", async () => {
+    const named = await repoWithIdea();
+    const one = await runCli(["plan", "create", "--repo", named.repoRoot, "--change-id", "add-feed", "--artifacts", "idea.md"]);
+    expect(one.code).toBe(0);
+    expect(one.stdout).toContain("Artifacts linked: 1 of 2 indexed");
+    expect(one.stderr).not.toMatch(/warning/);
+    expect(await derivedOutputs(named.manifestPath, "other.md")).toEqual([]);
+
+    const everything = await repoWithIdea();
+    const all = await runCli(["plan", "create", "--repo", everything.repoRoot, "--change-id", "add-feed", "--all", "--output", "json"]);
+    expect(all.code).toBe(0);
+    expect(JSON.parse(all.stdout)).toMatchObject({ linked_artifacts: 2, indexed_artifacts: 2, linked_all: true });
+    const allText = await runCli(["plan", "create", "--repo", everything.repoRoot, "--change-id", "add-more", "--all"]);
+    expect(allText.stderr).toMatch(/warning: --all linked every indexed artifact \(2\)/);
+  });
+
+  it("needs no selection when the manifest has no artifacts", async () => {
+    const repo = await createTempRepo();
+    const result = await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("Artifacts linked: 0 of 0 indexed");
+  });
+
   it("scaffolds one delta per capability, labels existing and new, and records every file", async () => {
     const repo = await repoWithIdea();
     const result = await runCli([
@@ -2958,7 +2994,7 @@ describe("cli plan create capabilities and reindex reconciliation", () => {
 
   it("rejects a capability that is not kebab-case before writing files", async () => {
     const repo = await repoWithIdea();
-    const result = await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed", "--capability", "Remote_Sync"]);
+    const result = await runCli(["plan", "create", "--repo", repo.repoRoot, "--change-id", "add-feed", "--all", "--capability", "Remote_Sync"]);
     expect(result.code).not.toBe(0);
     expect(result.stderr).toMatch(/kebab-case: Remote_Sync/);
     await expect(access(path.join(repo.repoRoot, PLANNING_ROOT, "changes", "add-feed"))).rejects.toThrow();

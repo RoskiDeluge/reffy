@@ -16,7 +16,7 @@ These instructions are for AI assistants working in this project.
 3. Inspect active changes in `.reffy/reffyspec/changes/`.
 4. Draft or update proposal/design/tasks/spec files under `.reffy/reffyspec/changes/<change-id>/`.
 5. Use native Reffy commands for routine planning workflow:
-   - `reffy plan create`
+   - `reffy plan create --artifacts <files>`
    - `reffy plan validate`
    - `reffy plan list`
    - `reffy plan show`

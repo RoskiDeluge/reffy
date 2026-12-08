@@ -34,6 +34,10 @@ export interface CreatePlanResult {
   selected_artifacts: string[];
   written_files: string[];
   linked_artifacts: number;
+  /** Artifacts in the manifest when the change was created, for the linked-of-indexed report. */
+  indexed_artifacts: number;
+  /** True when `--all` linked every indexed artifact. */
+  linked_all: boolean;
   capabilities: PlanCapability[];
 }
 
@@ -341,6 +345,13 @@ async function ensureEmptyChangeDir(changeDir: string, overwrite: boolean): Prom
 export async function createPlanScaffold(store: StoreLike, input: CreatePlanInput): Promise<CreatePlanResult> {
   const artifacts = await store.listArtifacts();
   const requested = new Set((input.artifactFilters ?? []).map((entry) => entry.trim()).filter(Boolean));
+  // Linking every artifact by default hid each change's real sources, so the selection must be explicit.
+  if (!input.includeAllArtifacts && requested.size === 0 && artifacts.length > 0) {
+    const names = artifacts.map((artifact) => `  - ${artifact.filename}`).join("\n");
+    throw new Error(
+      `Name the artifacts this change comes from with --artifacts <file1.md,file2.md>, or pass --all to link every indexed artifact. Nothing was written. Indexed artifacts (${String(artifacts.length)}):\n${names}`,
+    );
+  }
   const selected =
     input.includeAllArtifacts || requested.size === 0
       ? artifacts
@@ -408,6 +419,8 @@ export async function createPlanScaffold(store: StoreLike, input: CreatePlanInpu
     selected_artifacts: selected.map((artifact) => artifact.filename),
     written_files: writtenFiles,
     linked_artifacts: linkResult.linked,
+    indexed_artifacts: artifacts.length,
+    linked_all: Boolean(input.includeAllArtifacts) && artifacts.length > 0,
     capabilities,
   };
 }

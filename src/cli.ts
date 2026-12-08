@@ -218,7 +218,7 @@ You can skip Reffy when the request is:
 2. Add or update artifacts to capture exploratory context.
 3. Run \`reffy reindex\` to index newly added files into \`${refsDirName}/manifest.json\`.
 4. Run \`reffy validate\` to verify manifest contract compliance.
-5. Run \`reffy plan create\` to generate proposal/tasks/spec scaffolds from selected artifacts when planning is ready.
+5. Run \`reffy plan create --change-id <id> --artifacts <files>\` to generate proposal/tasks/spec scaffolds from the artifacts the change comes from when planning is ready.
 
 ## Relationship To ReffySpec
 
@@ -264,7 +264,7 @@ A campaign coordinates work across projects in a shared workspace. The orchestra
 - Orchestrator: \`reffy campaign init <name> --goal "<goal>"\`, edit the definition (participants, milestones), validate, then publish. \`reffy campaign close <name>\` ends it.
 - Participant: \`reffy campaign join <name> --orchestrator <project-id>\` after the orchestrator has published the definition.
 - Messages: write them with \`reffy campaign message new <name> --to <project-id|all> --kind <ask|answer|ack|correction|notice> --slug <slug>\`. The command assigns the number and frontmatter; do not number messages by hand, and never edit a published message. Send a correction instead.
-- Linked changes: \`reffy plan create --campaign <name>\` adds a \`## Campaign\` section to the proposal.
+- Linked changes: \`reffy plan create --change-id <id> --artifacts <files> --campaign <name>\` adds a \`## Campaign\` section to the proposal.
 - Watching: \`reffy campaign watch --once\` reads the workspace change feed when the campaign's interval has passed and queues replies, contract changes, and other projects' activity in a local inbox. Exit code 3 means pending work. List it with \`reffy campaign inbox\`, read items with \`reffy campaign inbox show <n|ref>\`, and record handling with \`reffy campaign inbox ack <n|ref> --action "<what was done>"\`. Follow the \`watcher\` skill; never poll remote listings to look for news.
 - Roles and boundaries: \`reffy campaign list\` shows this project's role in each campaign. Before a cross-project decision, follow the \`spirit\` skill, which reads the project-written \`${refsDirName}/skills/spirit/spirit.md\`.
 - Loading these instructions does not authorize publishing; push only when the request calls for it.
@@ -297,7 +297,7 @@ These instructions are for AI assistants working in this project.
 3. Inspect active changes in \`${DEFAULT_PLANNING_RELATIVE_DIR}/changes/\`.
 4. Draft or update proposal/design/tasks/spec files under \`${DEFAULT_PLANNING_RELATIVE_DIR}/changes/<change-id>/\`.
 5. Use native Reffy commands for routine planning workflow:
-   - \`reffy plan create\`
+   - \`reffy plan create --artifacts <files>\`
    - \`reffy plan validate\`
    - \`reffy plan list\`
    - \`reffy plan show\`
@@ -715,7 +715,7 @@ function skillUsage(): string {
 function planUsage(): string {
   return [
     "Usage:",
-    "  reffy plan create --change-id ID [--repo PATH] [--artifacts file1.md,file2.md|--all] [--title TEXT] [--capability NAME]... [--campaign NAME]",
+    "  reffy plan create --change-id ID --artifacts file1.md,file2.md|--all [--repo PATH] [--title TEXT] [--capability NAME]... [--campaign NAME]",
     "  reffy plan validate <change-id> [--repo PATH] [--output text|json]",
     "  reffy plan list [--repo PATH] [--output text|json]",
     "  reffy plan show <change-id> [--repo PATH] [--output text|json]",
@@ -724,8 +724,8 @@ function planUsage(): string {
     "Options:",
     `  --change-id ID     ${DEFAULT_PLANNING_RELATIVE_DIR} change id to create`,
     "  --title TEXT       Human-readable proposal title",
-    "  --artifacts LIST   Comma-separated artifact filenames or ids to link",
-    "  --all              Use all indexed artifacts as planning inputs",
+    "  --artifacts LIST   Comma-separated artifact filenames or ids this change comes from (required unless --all)",
+    "  --all              Link every indexed artifact (rarely wanted; prefer --artifacts)",
     "  --capability NAME  Scaffold a spec delta for this capability (repeatable or comma-separated; default: derived from the change id)",
     "  --campaign NAME    Name the campaign this change serves in a '## Campaign' section",
     "  --force            Overwrite an existing non-empty change directory",
@@ -2803,7 +2803,10 @@ async function main(): Promise<number> {
         printResult(output, payload);
       } else {
         console.log(`Created ${result.change_dir}`);
-        console.log(`Artifacts linked: ${String(result.linked_artifacts)}`);
+        console.log(`Artifacts linked: ${String(result.linked_artifacts)} of ${String(result.indexed_artifacts)} indexed`);
+        if (result.linked_all) {
+          console.error(`warning: --all linked every indexed artifact (${String(result.indexed_artifacts)}) to this change. Use --artifacts to name only its sources.`);
+        }
         console.log(`Capabilities: ${result.capabilities.map((entry) => `${entry.name} (${entry.status})`).join(", ")}`);
         for (const file of result.written_files) {
           console.log(`- ${file}`);
