@@ -20,7 +20,7 @@ async function completeTasks(dir) {
 try {
   run(["init"]);
   const catalog = run(["skill", "list"]).skills.map(({ name, description, location }) => ({ name, description, location }));
-  assert.equal(catalog.length, 7);
+  assert.equal(catalog.length, 9);
   for (const skill of catalog) assert.match(await readFile(skill.location, "utf8"), /## Steps/);
   await writeFile(path.join(repo, ".reffy/artifacts/evaluation-note.md"), "# Evaluation idea\nCapture a sample workflow for testing.\n");
   run(["reindex"]); assert.equal(run(["validate"]).artifact_count, 1);
@@ -35,7 +35,7 @@ try {
   const canonical = await readFile(specPath, "utf8");
   const title = /^### Requirement: (.+)$/m.exec(canonical)[1];
   run(["plan", "list"]);
-  run(["plan", "create", "--change-id", "update-evaluation", "--title", "Update evaluation"]);
+  run(["plan", "create", "--change-id", "update-evaluation", "--artifacts", "evaluation-note.md", "--title", "Update evaluation"]);
   const pivotDir = path.join(repo, ".reffy/reffyspec/changes/update-evaluation");
   const proposal = path.join(pivotDir, "proposal.md");
   await writeFile(proposal, (await readFile(proposal, "utf8")).replace(/\nNone\n/, "\n- add-evaluation\n"));
@@ -49,7 +49,8 @@ try {
   const remote = run(["remote", "status"], 1);
   assert.equal(remote.status, "error");
   const exported = run(["skill", "export", "--target", "agents"]);
-  assert.equal(exported.written.length, 7);
+  // Nine SKILL.md files plus the project-written spirit.md beside the spirit skill.
+  assert.equal(exported.written.length, 10);
   for (const skill of catalog) {
     assert.equal(await readFile(path.join(repo, ".agents/skills", skill.name, "SKILL.md"), "utf8"), await readFile(skill.location, "utf8"));
   }

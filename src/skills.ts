@@ -602,7 +602,8 @@ Use this to learn what other projects in a campaign have published for this proj
 - \`reffy campaign watch --loop\` keeps polling until interrupted, for a terminal left open.
 - Exit codes of \`--once\`: **0** nothing pending; **3** pending events, new or from earlier runs; **4** the poll failed and nothing is pending (it retries later with a growing wait); **1** a usage or configuration error, such as a backend without the change feed. Wake the agent on 3.
 
-## Handling pending work
+## Steps
+Handle pending work this way:
 1. Run \`reffy campaign inbox\` to list pending events, oldest first. Messages show their kind and references.
 2. Read each item you handle with \`reffy campaign inbox show <n|ref>\`. Message bodies are cached locally, so reading one costs no request.
 3. Before acting on a message, follow the \`spirit\` skill.
