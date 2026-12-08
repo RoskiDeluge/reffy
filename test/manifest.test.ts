@@ -359,3 +359,31 @@ describe("manifest module", () => {
     expect(isManifest(null)).toBe(false);
   });
 });
+
+describe("manifest campaign memberships", () => {
+  async function manifestWith(campaigns: unknown) {
+    const repo = await createTempRepo();
+    const raw = JSON.parse(await (await import("node:fs/promises")).readFile(repo.manifestPath, "utf8")) as Record<string, unknown>;
+    raw.workspace_ids = ["ws-a"];
+    raw.campaigns = campaigns;
+    await writeFile(repo.manifestPath, JSON.stringify(raw), "utf8");
+    return validateManifest(repo.manifestPath, repo.artifactsDir);
+  }
+
+  it("accepts well-formed memberships", async () => {
+    expect((await manifestWith([{ name: "launch", workspace_id: "ws-a", orchestrator: "hub" }])).ok).toBe(true);
+  });
+
+  it.each([
+    ["a non-array", { name: "launch" }, /campaigns must be an array/],
+    ["a non-object entry", ["launch"], /campaigns\[0\] must be an object/],
+    ["a bad field value", [{ name: "Launch", workspace_id: "ws-a", orchestrator: "hub" }], /campaigns\[0\]\.name must be a non-empty kebab-case string/],
+    ["an unknown field", [{ name: "launch", workspace_id: "ws-a", orchestrator: "hub", role: "x" }], /unknown field "role"/],
+    ["a duplicate campaign", [{ name: "launch", workspace_id: "ws-a", orchestrator: "hub" }, { name: "launch", workspace_id: "ws-a", orchestrator: "api" }], /duplicates campaign "launch"/],
+    ["a foreign workspace", [{ name: "launch", workspace_id: "ws-b", orchestrator: "hub" }], /not one of workspace_ids/],
+  ])("rejects %s", async (_label, campaigns, pattern) => {
+    const result = await manifestWith(campaigns);
+    expect(result.ok).toBe(false);
+    expect(result.errors.join("\n")).toMatch(pattern);
+  });
+});

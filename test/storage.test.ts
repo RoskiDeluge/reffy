@@ -1,4 +1,4 @@
-import { mkdir, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -149,5 +149,55 @@ describe("ReferencesStore", () => {
 
     await prepared.commit();
     expect((await store.getArtifact(created.id))?.derived_outputs).toEqual([archivedProposal, unrelated]);
+  });
+});
+
+describe("ReferencesStore campaigns and planning reconciliation", () => {
+  it("adds campaign memberships and refuses a duplicate", async () => {
+    const repo = await createTempRepo();
+    const store = new ReferencesStore(repo.repoRoot);
+    expect(await store.getCampaignMemberships()).toEqual([]);
+    await store.addCampaignMembership({ name: "launch", workspace_id: "ws-a", orchestrator: "hub" });
+    const memberships = await store.getCampaignMemberships();
+    expect(memberships).toEqual([{ name: "launch", workspace_id: "ws-a", orchestrator: "hub" }]);
+    memberships[0].name = "mutated";
+    expect((await store.getCampaignMemberships())[0].name).toBe("launch");
+    await expect(store.addCampaignMembership({ name: "launch", workspace_id: "ws-a", orchestrator: "api" })).rejects.toThrow(/already records campaign "launch"/);
+  });
+
+  it("reconciles an active change's outputs on reindex and leaves archived and absent changes alone", async () => {
+    const repo = await createTempRepo();
+    const changes = path.join(repo.refsDir, "reffyspec", "changes");
+    const prefix = ".reffy/reffyspec/changes";
+    await mkdir(path.join(changes, "add-x", "specs", "real"), { recursive: true });
+    await writeFile(path.join(changes, "add-x", "proposal.md"), "# x\n", "utf8");
+    await writeFile(path.join(changes, "add-x", "tasks.md"), "- [ ] 1\n", "utf8");
+    await writeFile(path.join(changes, "add-x", "specs", "real", "spec.md"), "## ADDED Requirements\n", "utf8");
+    await mkdir(path.join(changes, "add-x", "specs", "empty"), { recursive: true });
+    await writeFile(path.join(repo.artifactsDir, "idea.md"), "# Idea\n", "utf8");
+    await writeFile(path.join(repo.artifactsDir, "other.md"), "# Other\n", "utf8");
+
+    const store = new ReferencesStore(repo.repoRoot);
+    await store.reindexArtifacts();
+    const raw = JSON.parse(await readFile(repo.manifestPath, "utf8")) as { artifacts: Array<Record<string, unknown>> };
+    const idea = raw.artifacts.find((artifact) => artifact.filename === "idea.md") as Record<string, unknown>;
+    idea.related_changes = ["add-x", "archive", "nested/id"];
+    idea.derived_outputs = [`${prefix}/add-x/proposal.md`, `${prefix}/add-x/specs/renamed/spec.md`, `${prefix}/gone/proposal.md`, "docs/elsewhere.md"];
+    const other = raw.artifacts.find((artifact) => artifact.filename === "other.md") as Record<string, unknown>;
+    other.derived_outputs = [`${prefix}/archive/2026-12-01-add-old/proposal.md`];
+    await writeFile(repo.manifestPath, JSON.stringify(raw), "utf8");
+
+    const first = await store.reindexArtifacts();
+    expect(first.planning_outputs_updated).toBe(1);
+    const after = JSON.parse(await readFile(repo.manifestPath, "utf8")) as { artifacts: Array<{ filename: string; derived_outputs?: string[] }> };
+    expect(after.artifacts.find((artifact) => artifact.filename === "idea.md")?.derived_outputs).toEqual([
+      `${prefix}/add-x/proposal.md`,
+      `${prefix}/gone/proposal.md`,
+      "docs/elsewhere.md",
+      `${prefix}/add-x/tasks.md`,
+      `${prefix}/add-x/specs/real/spec.md`,
+    ]);
+    expect(after.artifacts.find((artifact) => artifact.filename === "other.md")?.derived_outputs).toEqual([`${prefix}/archive/2026-12-01-add-old/proposal.md`]);
+    expect((await store.reindexArtifacts()).planning_outputs_updated).toBe(0);
   });
 });
