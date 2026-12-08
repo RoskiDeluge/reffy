@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-03-19T23:54:59.641Z",
-  "updated_at": "2026-12-08T09:29:40.171Z",
+  "updated_at": "2026-12-08T09:50:51.777Z",
   "project_id": "reffy",
   "workspace_ids": [
     "nuveris-v1"
@@ -16,7 +16,8 @@
       "size_bytes": 4408,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.642Z",
-      "updated_at": "2026-03-19T23:54:59.642Z"
+      "updated_at": "2026-03-19T23:54:59.642Z",
+      "derived_outputs": []
     },
     {
       "id": "9ebf3d93-2af3-4086-9832-0aec4c6434e8",
@@ -27,7 +28,8 @@
       "size_bytes": 10389,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.642Z",
-      "updated_at": "2026-03-19T23:54:59.642Z"
+      "updated_at": "2026-03-19T23:54:59.642Z",
+      "derived_outputs": []
     },
     {
       "id": "e200b45b-dbcd-4a82-8cb4-b441b08137ce",
@@ -38,7 +40,8 @@
       "size_bytes": 12087,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.642Z",
-      "updated_at": "2026-03-19T23:54:59.642Z"
+      "updated_at": "2026-03-19T23:54:59.642Z",
+      "derived_outputs": []
     },
     {
       "id": "777e87b3-c225-4508-bdd2-254913da4a65",
@@ -49,7 +52,8 @@
       "size_bytes": 7592,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-03-19T23:54:59.643Z",
+      "derived_outputs": []
     },
     {
       "id": "680350cf-a75e-4ce7-a4bf-16d31b2c9007",
@@ -60,7 +64,8 @@
       "size_bytes": 1609,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-03-19T23:54:59.643Z",
+      "derived_outputs": []
     },
     {
       "id": "23acc84a-28dc-4748-bede-aca4e8164d83",
@@ -71,7 +76,8 @@
       "size_bytes": 1906,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-03-19T23:54:59.643Z",
+      "derived_outputs": []
     },
     {
       "id": "ae2a1ba0-ee91-408a-90b8-5eee19b89313",
@@ -82,7 +88,8 @@
       "size_bytes": 8026,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-03-19T23:54:59.643Z",
+      "derived_outputs": []
     },
     {
       "id": "33438dd0-814c-4eb6-b415-7b935882fddc",
@@ -93,7 +100,8 @@
       "size_bytes": 2051,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-20T00:12:51.993Z"
+      "updated_at": "2026-03-20T00:12:51.993Z",
+      "derived_outputs": []
     },
     {
       "id": "f5dcf3ac-5e97-4514-9da5-6e7064add322",
@@ -104,7 +112,8 @@
       "size_bytes": 2785,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-03-19T23:54:59.643Z",
+      "derived_outputs": []
     },
     {
       "id": "21b797af-d3da-47bb-b7a3-c8e3b448ef32",
@@ -115,7 +124,8 @@
       "size_bytes": 1856,
       "tags": [],
       "created_at": "2026-03-19T23:54:59.643Z",
-      "updated_at": "2026-03-19T23:54:59.643Z"
+      "updated_at": "2026-03-19T23:54:59.643Z",
+      "derived_outputs": []
     },
     {
       "id": "455ad106-1472-478c-b88f-d10e974fc49a",
@@ -126,7 +136,8 @@
       "size_bytes": 6475,
       "tags": [],
       "created_at": "2026-03-20T00:14:46.417Z",
-      "updated_at": "2026-03-20T00:14:46.417Z"
+      "updated_at": "2026-03-20T00:14:46.417Z",
+      "derived_outputs": []
     },
     {
       "id": "e76d982f-b23b-4698-9cff-945d0e93e7a3",
@@ -137,7 +148,8 @@
       "size_bytes": 992,
       "tags": [],
       "created_at": "2026-03-20T01:41:32.861Z",
-      "updated_at": "2026-03-20T01:41:32.861Z"
+      "updated_at": "2026-03-20T01:41:32.861Z",
+      "derived_outputs": []
     },
     {
       "id": "d0d27be7-56a8-4789-b1a0-462934c64d44",
@@ -148,7 +160,8 @@
       "size_bytes": 6354,
       "tags": [],
       "created_at": "2026-03-20T01:41:32.867Z",
-      "updated_at": "2026-03-20T01:41:32.867Z"
+      "updated_at": "2026-03-20T01:41:32.867Z",
+      "derived_outputs": []
     },
     {
       "id": "9df76b29-bd03-4f2f-8c94-ae950f0c0f6e",
@@ -159,7 +172,8 @@
       "size_bytes": 6193,
       "tags": [],
       "created_at": "2026-03-23T20:00:35.418Z",
-      "updated_at": "2026-03-23T20:00:35.418Z"
+      "updated_at": "2026-03-23T20:00:35.418Z",
+      "derived_outputs": []
     },
     {
       "id": "7eb8b83d-d72d-4f18-8fb2-9927c9083e11",
@@ -170,7 +184,8 @@
       "size_bytes": 1794,
       "tags": [],
       "created_at": "2026-03-23T20:00:35.427Z",
-      "updated_at": "2026-03-24T00:30:17.650Z"
+      "updated_at": "2026-03-24T00:30:17.650Z",
+      "derived_outputs": []
     },
     {
       "id": "e44ca474-4110-424e-bef9-d7f4574931c0",
@@ -181,7 +196,8 @@
       "size_bytes": 923,
       "tags": [],
       "created_at": "2026-03-24T20:39:56.011Z",
-      "updated_at": "2026-03-24T20:39:56.011Z"
+      "updated_at": "2026-03-24T20:39:56.011Z",
+      "derived_outputs": []
     },
     {
       "id": "1eece619-d149-4201-a079-edf2b60a6d65",
@@ -192,7 +208,8 @@
       "size_bytes": 784,
       "tags": [],
       "created_at": "2026-03-24T21:16:31.441Z",
-      "updated_at": "2026-03-24T21:16:31.441Z"
+      "updated_at": "2026-03-24T21:16:31.441Z",
+      "derived_outputs": []
     },
     {
       "id": "4198263f-2b19-4a44-8ad7-f8cfa477a016",
@@ -203,7 +220,8 @@
       "size_bytes": 1184,
       "tags": [],
       "created_at": "2026-04-19T01:20:42.507Z",
-      "updated_at": "2026-04-19T01:23:57.547Z"
+      "updated_at": "2026-04-19T01:23:57.547Z",
+      "derived_outputs": []
     },
     {
       "id": "f68da406-9d4b-440e-85ea-b3b58a69af46",
@@ -279,7 +297,8 @@
       "size_bytes": 12383,
       "tags": [],
       "created_at": "2026-04-23T20:00:29.280Z",
-      "updated_at": "2026-04-23T20:18:50.910Z"
+      "updated_at": "2026-04-23T20:18:50.910Z",
+      "derived_outputs": []
     },
     {
       "id": "0cbf358c-4a7c-4866-a282-9f2e010cd632",
@@ -290,7 +309,8 @@
       "size_bytes": 11465,
       "tags": [],
       "created_at": "2026-04-23T21:28:02.868Z",
-      "updated_at": "2026-04-24T00:07:12.306Z"
+      "updated_at": "2026-04-24T00:07:12.306Z",
+      "derived_outputs": []
     },
     {
       "id": "7f9385eb-2311-4a0d-9187-2a21be276c61",
@@ -322,7 +342,8 @@
       "size_bytes": 6813,
       "tags": [],
       "created_at": "2026-04-24T20:42:41.203Z",
-      "updated_at": "2026-04-24T20:44:20.765Z"
+      "updated_at": "2026-04-24T20:44:20.765Z",
+      "derived_outputs": []
     },
     {
       "id": "d8407f41-01cf-4272-8326-35fd1f9e8772",
@@ -333,7 +354,8 @@
       "size_bytes": 8392,
       "tags": [],
       "created_at": "2026-04-28T21:50:58.606Z",
-      "updated_at": "2026-04-28T21:50:58.606Z"
+      "updated_at": "2026-04-28T21:50:58.606Z",
+      "derived_outputs": []
     },
     {
       "id": "522132d7-4628-41e3-ad97-39e6f3f830fa",
@@ -371,7 +393,8 @@
       "size_bytes": 2809,
       "tags": [],
       "created_at": "2026-05-03T00:48:27.935Z",
-      "updated_at": "2026-05-03T00:48:27.935Z"
+      "updated_at": "2026-05-03T00:48:27.935Z",
+      "derived_outputs": []
     },
     {
       "id": "66bcf68d-e501-48ad-beaa-34908808d85e",
@@ -382,7 +405,8 @@
       "size_bytes": 2509,
       "tags": [],
       "created_at": "2026-05-11T02:11:09.428Z",
-      "updated_at": "2026-05-11T02:11:09.428Z"
+      "updated_at": "2026-05-11T02:11:09.428Z",
+      "derived_outputs": []
     },
     {
       "id": "429ca5df-380a-4436-acb3-40f640612e1f",
@@ -393,7 +417,8 @@
       "size_bytes": 8210,
       "tags": [],
       "created_at": "2026-05-19T03:17:15.739Z",
-      "updated_at": "2026-05-19T03:17:15.739Z"
+      "updated_at": "2026-05-19T03:17:15.739Z",
+      "derived_outputs": []
     },
     {
       "id": "2f67802f-8f1b-4b8a-93f7-9f7eb4cdfc18",
@@ -449,7 +474,8 @@
       "size_bytes": 4057,
       "tags": [],
       "created_at": "2026-07-13T22:06:04.287Z",
-      "updated_at": "2026-07-13T22:06:04.287Z"
+      "updated_at": "2026-07-13T22:06:04.287Z",
+      "derived_outputs": []
     },
     {
       "id": "c486ef53-c7f6-4885-aaa4-a21f6aeb1b59",
@@ -483,7 +509,8 @@
       "size_bytes": 3442,
       "tags": [],
       "created_at": "2026-08-19T20:48:30.083Z",
-      "updated_at": "2026-08-19T20:48:30.083Z"
+      "updated_at": "2026-08-19T20:48:30.083Z",
+      "derived_outputs": []
     },
     {
       "id": "f655d093-d663-41b7-90fa-47a56831fa37",
@@ -514,7 +541,8 @@
       "size_bytes": 4273,
       "tags": [],
       "created_at": "2026-09-11T19:53:30.071Z",
-      "updated_at": "2026-09-11T19:53:30.071Z"
+      "updated_at": "2026-09-11T19:53:30.071Z",
+      "derived_outputs": []
     },
     {
       "id": "01b036b5-7f83-45cb-9aef-ae55d34d7af1",
@@ -565,7 +593,8 @@
       "size_bytes": 4131,
       "tags": [],
       "created_at": "2026-10-01T08:13:23.780Z",
-      "updated_at": "2026-10-01T08:13:23.780Z"
+      "updated_at": "2026-10-01T08:13:23.780Z",
+      "derived_outputs": []
     },
     {
       "id": "b17c8147-673e-4f2c-a4fe-f18ae7d46028",
@@ -576,7 +605,8 @@
       "size_bytes": 3161,
       "tags": [],
       "created_at": "2026-10-01T08:33:47.912Z",
-      "updated_at": "2026-10-01T08:33:47.912Z"
+      "updated_at": "2026-10-01T08:33:47.912Z",
+      "derived_outputs": []
     },
     {
       "id": "2fde2677-277c-4d17-8253-d46d698129f0",
@@ -626,7 +656,8 @@
       "size_bytes": 2247,
       "tags": [],
       "created_at": "2026-10-22T09:18:52.215Z",
-      "updated_at": "2026-10-22T09:20:37.530Z"
+      "updated_at": "2026-10-22T09:20:37.530Z",
+      "derived_outputs": []
     },
     {
       "id": "25005834-21f1-4806-b448-b5651c7bb553",
@@ -678,7 +709,8 @@
       "size_bytes": 1039,
       "tags": [],
       "created_at": "2026-12-03T09:28:40.448Z",
-      "updated_at": "2026-12-06T22:18:49.350Z"
+      "updated_at": "2026-12-06T22:18:49.350Z",
+      "derived_outputs": []
     },
     {
       "id": "81af58f2-fbb1-4e6a-8ac5-9a0291846cb2",
@@ -689,7 +721,8 @@
       "size_bytes": 1727,
       "tags": [],
       "created_at": "2026-12-03T09:28:40.448Z",
-      "updated_at": "2026-12-06T22:18:49.351Z"
+      "updated_at": "2026-12-06T22:18:49.351Z",
+      "derived_outputs": []
     },
     {
       "id": "2fd3a3bb-ead8-49e2-bff9-928e662359c0",
@@ -755,7 +788,8 @@
       "size_bytes": 2798,
       "tags": [],
       "created_at": "2026-12-06T21:54:38.141Z",
-      "updated_at": "2026-12-06T22:18:49.350Z"
+      "updated_at": "2026-12-06T22:18:49.350Z",
+      "derived_outputs": []
     },
     {
       "id": "b3d4d357-e9e7-45db-8240-6532b32be64f",
@@ -766,7 +800,8 @@
       "size_bytes": 2043,
       "tags": [],
       "created_at": "2026-12-06T22:08:22.567Z",
-      "updated_at": "2026-12-06T22:18:49.350Z"
+      "updated_at": "2026-12-06T22:18:49.350Z",
+      "derived_outputs": []
     },
     {
       "id": "8630632a-dadc-4d35-9896-c41596b166de",
@@ -817,7 +852,8 @@
       "size_bytes": 2397,
       "tags": [],
       "created_at": "2026-12-07T18:25:23.714Z",
-      "updated_at": "2026-12-07T18:44:06.265Z"
+      "updated_at": "2026-12-07T18:44:06.265Z",
+      "derived_outputs": []
     },
     {
       "id": "ff7a8403-428e-4aa3-afc9-d58bb08d5d99",
@@ -856,7 +892,8 @@
       "size_bytes": 1443,
       "tags": [],
       "created_at": "2026-12-07T18:28:05.068Z",
-      "updated_at": "2026-12-07T18:44:06.265Z"
+      "updated_at": "2026-12-07T18:44:06.265Z",
+      "derived_outputs": []
     },
     {
       "id": "ea5692c3-51ab-4f3d-937b-837d1b28f92b",
@@ -867,7 +904,8 @@
       "size_bytes": 1389,
       "tags": [],
       "created_at": "2026-12-07T18:39:08.629Z",
-      "updated_at": "2026-12-07T18:44:06.266Z"
+      "updated_at": "2026-12-07T18:44:06.266Z",
+      "derived_outputs": []
     },
     {
       "id": "4e5b5548-387d-43e6-9c1b-980f3bf015b2",
@@ -878,7 +916,8 @@
       "size_bytes": 6573,
       "tags": [],
       "created_at": "2026-12-07T21:00:43.557Z",
-      "updated_at": "2026-12-07T21:03:16.368Z"
+      "updated_at": "2026-12-07T21:03:16.368Z",
+      "derived_outputs": []
     },
     {
       "id": "e3642fbf-3b33-4a68-abc8-4c3890800d77",
@@ -929,7 +968,27 @@
       "size_bytes": 7455,
       "tags": [],
       "created_at": "2026-12-08T09:20:31.349Z",
-      "updated_at": "2026-12-08T09:20:31.349Z"
+      "updated_at": "2026-12-08T09:20:31.349Z",
+      "derived_outputs": []
+    },
+    {
+      "id": "444f2cb8-98f7-453a-9630-70abf9ff4765",
+      "name": "reconstitution msg reffy to nuveris 011 reply on campaign features",
+      "filename": "reconstitution-msg-reffy-to-nuveris-011-reply-on-campaign-features.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 2791,
+      "tags": [],
+      "created_at": "2026-12-08T09:46:22.753Z",
+      "updated_at": "2026-12-08T09:50:51.456Z",
+      "related_changes": [
+        "update-grant-and-endpoint-guidance"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/archive/2026-12-08-update-grant-and-endpoint-guidance/proposal.md",
+        ".reffy/reffyspec/changes/archive/2026-12-08-update-grant-and-endpoint-guidance/tasks.md",
+        ".reffy/reffyspec/changes/archive/2026-12-08-update-grant-and-endpoint-guidance/specs/skills-directory/spec.md"
+      ]
     }
   ]
 }
