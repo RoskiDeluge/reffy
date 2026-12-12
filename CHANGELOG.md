@@ -6,6 +6,8 @@ Earlier releases are available in the [GitHub release history](https://github.co
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-12
+
 ### Added
 - Campaign orchestrators can use `reffy campaign inbox --observed` to review messages exchanged between other participants, including contract acknowledgements. Observations stay out of pending work, and an orchestrator's first `--backfill all` includes them.
 
