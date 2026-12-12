@@ -158,6 +158,12 @@ Managed AGENTS guidance routes agents through description-first discovery and se
 
 For the test-only upstream validation gate, install `scripts/skills-ref-requirements.txt` in a Python environment and run `pnpm test:skill-conformance` (or set `SKILLS_REF_BIN` to its executable). Core CLI commands remain offline and require no Python. See [skill evaluation notes](test/fixtures/skill-evaluation.md) for representative selection/workflow checks and known integration limits.
 
+## Campaign Inbox
+
+`reffy campaign inbox` lists pending work. Campaign orchestrators can run `reffy campaign inbox --observed` to see messages exchanged between other participants. Observations have their own listing and do not trigger the watcher's pending-work exit code. Use `reffy campaign inbox show <n|ref>` to read an observation and `reffy campaign inbox ack <n|ref>... --action "reviewed"` to clear it from the listing.
+
+An orchestrator's first `reffy campaign watch <name> --once --backfill all` includes earlier observations from the change feed. The watcher reuses the existing feed requests and reads each newly observed, uncached message revision once to load its metadata.
+
 ## Remote Sync
 
 Reffy can publish the local `.reffy/` workspace to a [Paseo-backed remote workspace](.reffy/artifacts/paseo-backed-remote-workspace.md) and inspect it later with native CLI commands. The linked overview explains what the optional remote provides, how it relates to local-first Reffy, and the current access model.

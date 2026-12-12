@@ -2807,6 +2807,45 @@ describe("cli campaign", () => {
     }
   });
 
+  it("lists, shows, and clears orchestrator observations without reporting pending work", async () => {
+    const paseo = await startFeedBackend();
+    try {
+      const repo = await campaignRepo("hub", paseo.endpoint);
+      expect((await runCli(["campaign", "init", "launch", "--goal", "Ship it"], repo.repoRoot)).code).toBe(0);
+      await writeFile(path.join(repo.refsDir, "campaigns", "launch.json"), publishedDefinition({
+        participants: [
+          { project_id: "hub", role: "orchestrator" },
+          { project_id: "api", role: "service" },
+          { project_id: "web", role: "client" },
+        ],
+      }), "utf8");
+      const digest = `sha256:${"a".repeat(64)}`;
+      paseo.publish("api", ".reffy/artifacts/launch-msg-api-to-web-001-contract.md",
+        `---\nkind: ack\nreplies_to: web/001\ncontract: { project: web, path: .reffy/artifacts/surface.md, digest: '${digest}' }\n---\n# Contract\n`);
+      paseo.publish("web", ".reffy/artifacts/launch-msg-web-to-api-001-update.md", "---\nkind: notice\n---\n# Update\n");
+      const watch = await runCli(["campaign", "watch", "launch", "--once", "--backfill", "all"], repo.repoRoot);
+      expect(watch).toMatchObject({ code: 0, stdout: "" });
+      const requests = paseo.seen.length;
+
+      expect((await runCli(["campaign", "inbox"], repo.repoRoot)).stdout).toBe("No pending events.\n");
+      const listed = await runCli(["campaign", "inbox", "launch", "--observed"], repo.repoRoot);
+      expect(listed.stdout).toContain(`replies_to=web/001  contract=web:.reffy/artifacts/surface.md  digest=${digest}  [observed, backfill]`);
+      const json = await runCli(["campaign", "inbox", "launch", "--observed", "--output", "json"], repo.repoRoot);
+      expect(JSON.parse(json.stdout).observed).toEqual([
+        expect.objectContaining({ n: 1, observed: true, ref: "api/001", kind: "ack", contract: expect.objectContaining({ digest }) }),
+        expect.objectContaining({ n: 2, observed: true, ref: "web/001" }),
+      ]);
+      const shown = await runCli(["campaign", "inbox", "show", "api/001"], repo.repoRoot);
+      expect(shown.stdout).toContain("# Contract");
+      const cleared = await runCli(["campaign", "inbox", "ack", "api/001", "2", "--action", "reviewed"], repo.repoRoot);
+      expect(cleared.stdout).toBe("Acknowledged #1, #2: reviewed\n");
+      expect((await runCli(["campaign", "inbox", "--observed"], repo.repoRoot)).stdout).toBe("No observed events.\n");
+      expect(paseo.seen).toHaveLength(requests);
+    } finally {
+      await paseo.close();
+    }
+  });
+
   it("watch exits 4 when the poll fails with nothing pending and 3 when work is pending", async () => {
     const paseo = await startFeedBackend();
     try {

@@ -6,6 +6,12 @@ Earlier releases are available in the [GitHub release history](https://github.co
 
 ## [Unreleased]
 
+### Added
+- Campaign orchestrators can use `reffy campaign inbox --observed` to review messages exchanged between other participants, including contract acknowledgements. Observations stay out of pending work, and an orchestrator's first `--backfill all` includes them.
+
+### Upgrading
+- Run `reffy init` in each project after upgrading to refresh the managed watcher skill. Existing campaign memberships, watcher cursors, and completed backfills are preserved.
+
 ## [1.13.0] - 2026-12-08
 
 ### Changed

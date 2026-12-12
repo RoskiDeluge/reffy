@@ -10,6 +10,7 @@ import {
   acquireWatchLock,
   appendEvents,
   isDue,
+  observedEvents,
   pendingEvents,
   pollWaitMinutes,
   readCachedBody,
@@ -23,6 +24,7 @@ import {
   watchStatePath,
   watchedProjects,
   workspaceIntervalMinutes,
+  writeCachedBody,
 } from "../src/campaign-watch.js";
 import type { CampaignDefinition } from "../src/campaign.js";
 import type { ChangeFeedEntry, ChangeFeedQuery } from "../src/remote.js";
@@ -275,6 +277,68 @@ describe("polling", () => {
 });
 
 describe("events", () => {
+  it("observes participant acknowledgements with one document read and the existing feed request", async () => {
+    const { repo, feed, watch } = await setup("hub");
+    await watch();
+    const saved = await readFile(watchStatePath(repo.repoRoot), "utf8");
+    const oldBackfill = (await readWatchState(repo.repoRoot)).campaigns.launch.backfill;
+    const path = msgPath("api", "web", 1);
+    const contract = { project: "web", path: ".reffy/artifacts/surface.md", digest: sha256Digest("contract") };
+    feed.publish("api", path, body(`kind: ack\nreplies_to: web/001\ncontract: ${JSON.stringify(contract)}`));
+    feed.requests = [];
+
+    const result = await watch({ backfill: "all" });
+    expect(result.new_events).toEqual([expect.objectContaining({
+      ref: "api/001", to: "web", kind: "ack", replies_to: "web/001", observed: true, contract,
+    })]);
+    expect(result.pending).toEqual([]);
+    expect(watchExitCode(result)).toBe(0);
+    expect(feed.requests).toEqual([
+      "changes since=0 prefix=undefined project=undefined",
+      `doc api:${path}`,
+    ]);
+    const state = await readWatchState(repo.repoRoot);
+    expect(state.campaigns.launch.backfill).toEqual(oldBackfill);
+    expect(state.workspaces[WS].cursor).toBe(1);
+
+    await writeFile(watchStatePath(repo.repoRoot), saved, "utf8");
+    feed.requests = [];
+    expect((await watch()).new_events).toEqual([]);
+    expect(feed.requests).toEqual(["changes since=0 prefix=undefined project=undefined"]);
+  });
+
+  it("keeps direct and broadcast work separate and ignores withdrawals and replies for observations", async () => {
+    const { repo, feed, watch } = await setup("hub");
+    await watch();
+    feed.publish("api", msgPath("api", "hub", 1), body("kind: ask"));
+    feed.publish("api", msgPath("api", "web", 2), body("kind: notice\nwithdraws: api/001"));
+    feed.publish("docs", msgPath("docs", "all", 1), body("kind: notice"));
+    feed.publish("docs", msgPath("docs", "outside", 2), body("kind: ask"));
+    const result = await watch();
+    expect(result.new_events.map((event) => event.ref)).toEqual(["api/001", "api/002", "docs/001"]);
+    expect(result.pending.map((event) => event.ref)).toEqual(["api/001", "docs/001"]);
+    expect(watchExitCode(result)).toBe(3);
+    expect(await acknowledgeReply(repo.repoRoot, "launch", "api/002", "hub/001", new Date())).toEqual([]);
+    expect(observedEvents(await readInbox(repo.repoRoot)).map((event) => event.ref)).toEqual(["api/002"]);
+  });
+
+  it("reads observations from the body cache and preserves metadata for the matching revision", async () => {
+    const { repo, feed, watch } = await setup("hub");
+    await watch();
+    const path = msgPath("api", "web", 1);
+    const first = body("kind: ask");
+    const digest = feed.publish("api", path, first);
+    await writeCachedBody(repo.repoRoot, digest, first);
+    feed.publish("api", path, body("kind: notice\nreplies_to: web/003"));
+    feed.requests = [];
+    const result = await watch();
+    expect(result.new_events).toEqual([
+      expect.objectContaining({ observed: true, kind: "ask" }),
+      expect.objectContaining({ observed: true, revised: true, kind: "notice", replies_to: "web/003" }),
+    ]);
+    expect(feed.requests).toEqual(["changes since=0 prefix=undefined project=undefined", `doc api:${path}`]);
+  });
+
   it("records messages addressed to this project or to all, with kind, references, and a cached body", async () => {
     const { repo, feed, watch } = await setup("web");
     await watch();
@@ -291,6 +355,8 @@ describe("events", () => {
       ["hub/001", "answer", "web"],
     ]);
     expect(result.new_events[2].replies_to).toBe("web/001");
+    expect(observedEvents(await readInbox(repo.repoRoot))).toEqual([]);
+    expect(feed.requests).not.toContain(`doc api:${msgPath("api", "hub", 2, "other")}`);
     expect(result.new_events[0].id).toBe(`launch:api:${msgPath("api", "web", 1, "grant")}@${digest}`);
     expect(await readCachedBody(repo.repoRoot, digest)).toBe(askBody);
     expect(watchExitCode(result)).toBe(3);
@@ -459,6 +525,39 @@ describe("events", () => {
 });
 
 describe("backfill", () => {
+  it.each(["addressed", "all", "none"] as const)("handles observations in initial %s backfill", async (backfill) => {
+    const { feed, watch } = await setup("hub");
+    feed.publish("api", msgPath("api", "web", 1), body("kind: ask"));
+    const result = await watch({ backfill });
+    expect(result.pending).toEqual([]);
+    expect(result.new_events).toEqual(backfill === "all"
+      ? [expect.objectContaining({ ref: "api/001", observed: true, backfill: true })]
+      : []);
+  });
+
+  it("backfills observations from a newly added participant using that project's history only", async () => {
+    const initial = definition();
+    const { repo, feed, watch } = await setup("hub", { definition: initial });
+    const message = msgPath("new-project", "web", 1);
+    feed.publish("new-project", message, body("kind: ask"));
+    expect((await watch({ backfill: "all" })).new_events).toEqual([]);
+    await writeFile(path.join(repo.repoRoot, DEF_PATH), JSON.stringify({
+      ...initial, participants: [...initial.participants, { project_id: "new-project", role: "tester" }],
+    }));
+    feed.requests = [];
+    expect((await watch()).new_events).toEqual([
+      expect.objectContaining({ ref: "new-project/001", observed: true, backfill: true }),
+    ]);
+    expect(feed.requests).toEqual([
+      "changes since=1 prefix=undefined project=undefined",
+      "changes since=0 prefix=.reffy/artifacts/launch- project=new-project",
+      `doc new-project:${message}`,
+    ]);
+    feed.requests = [];
+    expect((await watch()).new_events).toEqual([]);
+    expect(feed.requests).toEqual(["changes since=1 prefix=undefined project=undefined"]);
+  });
+
   async function history() {
     const ctx = await setup("web");
     ctx.feed.publish("api", msgPath("api", "web", 1, "answered"), body("kind: ask"));

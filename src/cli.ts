@@ -38,6 +38,7 @@ import {
   type BackfillMode,
   describeEvent,
   nextDueAt,
+  observedEvents,
   pendingEvents,
   readCachedBody,
   readCachedDefinition,
@@ -1556,7 +1557,7 @@ function campaignUsage(): string {
     "  reffy campaign close <name> [--repo PATH] [--output text|json]",
     "  reffy campaign list [--env-file PATH] [--repo PATH] [--output text|json]",
     "  reffy campaign watch [<name>] --once|--loop [--force] [--backfill addressed|all|none] [--env-file PATH] [--repo PATH] [--output text|json]",
-    "  reffy campaign inbox [<name>] [--repo PATH] [--output text|json]",
+    "  reffy campaign inbox [<name>] [--observed] [--repo PATH] [--output text|json]",
     "  reffy campaign inbox show <n|ref> [--env-file PATH] [--repo PATH] [--output text|json]",
     "  reffy campaign inbox ack <n|ref>... --action TEXT [--repo PATH] [--output text|json]",
     "",
@@ -1574,6 +1575,7 @@ function campaignUsage(): string {
     "  --once | --loop          Poll each due workspace once and exit, or keep polling until interrupted (watch).",
     "  --force                  Poll even when the next poll is not yet due (watch).",
     "  --backfill MODE          What a campaign's first watch queues from its history: addressed (default), all, or none.",
+    "  --observed               List messages observed by the orchestrator (inbox).",
     "  --action TEXT            What was done about the events being acknowledged (inbox ack).",
     "",
     "`watch --once` exits 0 when nothing is pending, 3 when events are pending, 4 when the poll failed and nothing",
@@ -1592,7 +1594,7 @@ const CAMPAIGN_VALUE_FLAGS = new Set([
   "--title", "--replies-to", "--corrects", "--withdraws", "--contract-project", "--contract-path",
   "--contract-digest", "--env-file", "--backfill", "--action",
 ]);
-const CAMPAIGN_BOOLEAN_FLAGS = new Set(["--once", "--loop", "--force"]);
+const CAMPAIGN_BOOLEAN_FLAGS = new Set(["--once", "--loop", "--force", "--observed"]);
 
 function parseCampaignArgs(argv: string[]): { positionals: string[]; values: Map<string, string>; flags: Set<string> } {
   const positionals: string[] = [];
@@ -1712,6 +1714,9 @@ async function runCampaignCommand(rest: string[]): Promise<number> {
 
   try {
     const { positionals, values, flags } = parseCampaignArgs(campaignArgs);
+    if (flags.has("--observed") && (subcommand !== "inbox" || positionals[0] === "show" || positionals[0] === "ack")) {
+      throw new Error("--observed applies to campaign inbox listings");
+    }
     const repoRoot = values.has("--repo") ? path.resolve(values.get("--repo") as string) : discoverRepoRoot(process.cwd());
     const store = new ReferencesStore(repoRoot);
     const identity = await store.getWorkspaceIdentity();
@@ -1905,7 +1910,8 @@ async function runCampaignCommand(rest: string[]): Promise<number> {
         } else {
           reportProblems(result);
           if (result.pending.length > 0) {
-            console.log(`${String(result.pending.length)} pending event(s)${result.new_events.length > 0 ? `, ${String(result.new_events.length)} new` : ""}:`);
+            const newCount = result.new_events.filter((event) => !event.observed).length;
+            console.log(`${String(result.pending.length)} pending event(s)${newCount > 0 ? `, ${String(newCount)} new` : ""}:`);
             for (const event of result.pending) console.log(describeEvent(event));
           }
         }
@@ -2010,6 +2016,10 @@ async function runCampaignCommand(rest: string[]): Promise<number> {
         ]);
       }
       const name = positionals[0] === undefined ? undefined : await requireCampaignName(positionals[0], "inbox");
+      if (flags.has("--observed")) {
+        const observed = observedEvents(inbox, name);
+        return report({ observed }, observed.length === 0 ? ["No observed events."] : observed.map(describeEvent));
+      }
       const pending = pendingEvents(inbox, name);
       return report({ pending }, pending.length === 0 ? ["No pending events."] : pending.map(describeEvent));
     }

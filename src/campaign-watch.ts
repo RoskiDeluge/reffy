@@ -199,6 +199,7 @@ export interface InboxEvent {
   // message
   ref?: string;
   to?: string;
+  observed?: true;
   kind?: MessageKind;
   replies_to?: string;
   corrects?: string;
@@ -260,10 +261,19 @@ export async function readInbox(repoRoot: string): Promise<Inbox> {
   return { events, acks };
 }
 
-export function pendingEvents(inbox: Inbox, campaign?: string): InboxEvent[] {
+function unacknowledgedEvents(inbox: Inbox, campaign: string | undefined, observed: boolean): InboxEvent[] {
   return inbox.events
-    .filter((event) => !inbox.acks.has(event.id) && (campaign === undefined || event.campaign === campaign))
+    .filter((event) => Boolean(event.observed) === observed
+      && !inbox.acks.has(event.id) && (campaign === undefined || event.campaign === campaign))
     .sort((a, b) => a.n - b.n);
+}
+
+export function pendingEvents(inbox: Inbox, campaign?: string): InboxEvent[] {
+  return unacknowledgedEvents(inbox, campaign, false);
+}
+
+export function observedEvents(inbox: Inbox, campaign?: string): InboxEvent[] {
+  return unacknowledgedEvents(inbox, campaign, true);
 }
 
 async function appendLines(repoRoot: string, records: unknown[]): Promise<void> {
@@ -292,7 +302,7 @@ export async function appendEvents(repoRoot: string, drafts: InboxEventDraft[], 
   return appended;
 }
 
-/** Acknowledge events that are still pending. Returns the events acknowledged. */
+/** Acknowledge events that have not yet been acknowledged. Returns the events acknowledged. */
 export async function acknowledgeEvents(
   repoRoot: string,
   events: InboxEvent[],
@@ -350,7 +360,8 @@ export function cachedBodyPath(repoRoot: string, digest: string): string {
 
 export async function readCachedBody(repoRoot: string, digest: string | null): Promise<string | undefined> {
   if (!digest) return undefined;
-  return await fs.readFile(cachedBodyPath(repoRoot, digest), "utf8").catch(() => undefined);
+  const body = await fs.readFile(cachedBodyPath(repoRoot, digest), "utf8").catch(() => undefined);
+  return body !== undefined && sha256Digest(body) === digest ? body : undefined;
 }
 
 export async function writeCachedBody(repoRoot: string, digest: string, body: string): Promise<void> {
@@ -370,14 +381,17 @@ export function messageRef(project: string, seq: number): string {
 /** One line describing an event, for inbox listings. */
 export function describeEvent(event: InboxEvent): string {
   const head = `#${String(event.n)}  ${event.campaign}  ${event.event}`;
-  const flags = [event.revised ? "revised" : "", event.invalid ? "invalid" : "", event.backfill ? "backfill" : ""].filter(Boolean);
+  const flags = [event.observed ? "observed" : "", event.revised ? "revised" : "", event.invalid ? "invalid" : "", event.backfill ? "backfill" : ""].filter(Boolean);
   const tail = flags.length > 0 ? `  [${flags.join(", ")}]` : "";
   switch (event.event) {
     case "message": {
       const refs = (["replies_to", "corrects", "withdraws"] as const)
         .filter((key) => event[key])
         .map((key) => `${key}=${String(event[key])}`);
-      if (event.contract) refs.push(`contract=${event.contract.project}:${event.contract.path}`);
+      if (event.contract) {
+        refs.push(`contract=${event.contract.project}:${event.contract.path}`);
+        if (event.observed) refs.push(`digest=${event.contract.digest}`);
+      }
       return [head, event.ref ?? event.path, `to=${event.to ?? "?"}`, event.kind ?? "(kind unknown)", ...refs].join("  ") + tail;
     }
     case "definition":
@@ -512,6 +526,10 @@ interface CampaignPoll {
   isOrchestrator: boolean;
 }
 
+function observesMessage(poll: CampaignPoll, participants: Set<string>, local: string, to: string): boolean {
+  return poll.isOrchestrator && to !== local && to !== "all" && participants.has(to);
+}
+
 class WorkspacePoll {
   readonly drafts: InboxEventDraft[] = [];
   readonly withdrawals: Array<{ campaign: string; ref: string; by: string }> = [];
@@ -537,7 +555,7 @@ class WorkspacePoll {
     return this.knownIds.has(id);
   }
 
-  private async messageEvent(campaign: string, entry: ChangeFeedEntry, to: string, seq: number, backfill: boolean): Promise<void> {
+  private async messageEvent(campaign: string, entry: ChangeFeedEntry, to: string, seq: number, options: { observed: boolean; backfill?: true }): Promise<void> {
     const project = entry.project_id as string;
     const digest = entry.digest as string;
     const id = `${campaign}:${project}:${entry.path}@${digest}`;
@@ -549,21 +567,29 @@ class WorkspacePoll {
     const draft: InboxEventDraft = {
       id, campaign, event: "message", project, path: entry.path, digest, seq: entry.seq, ref, to,
       ...(earlier ? { revised: true as const } : {}),
-      ...(backfill ? { backfill: true as const } : {}),
+      ...(options.observed ? { observed: true as const } : {}),
+      ...(options.backfill ? { backfill: true as const } : {}),
     };
-    let body: string | undefined;
-    try {
-      body = await this.backend.getDocument(project, entry.path);
-    } catch (error) {
-      this.warnings.push(`${campaign}: could not read ${ref} (${errorMessage(error)}); it is queued without its kind and is read on demand`);
+    let body = options.observed ? await readCachedBody(this.repoRoot, digest) : undefined;
+    if (body === undefined) {
+      try {
+        body = await this.backend.getDocument(project, entry.path);
+      } catch (error) {
+        this.warnings.push(`${campaign}: could not read ${ref} (${errorMessage(error)}); it is queued without its kind and is read on demand`);
+      }
+      if (body !== undefined && sha256Digest(body) === digest) {
+        await writeCachedBody(this.repoRoot, digest, body);
+      } else if (body !== undefined && options.observed) {
+        this.warnings.push(`${campaign}: ${ref} changed before its observed revision could be read`);
+        body = undefined;
+      }
     }
     if (body !== undefined) {
-      await writeCachedBody(this.repoRoot, digest, body);
       const checked = validateMessageFrontmatter(body, project);
       if (checked.frontmatter) {
         const { kind, replies_to, corrects, withdraws, contract } = checked.frontmatter;
         Object.assign(draft, { kind }, replies_to ? { replies_to } : {}, corrects ? { corrects } : {}, withdraws ? { withdraws } : {}, contract ? { contract } : {});
-        if (kind === "notice" && withdraws) this.withdrawals.push({ campaign, ref: withdraws, by: ref });
+        if (!options.observed && kind === "notice" && withdraws) this.withdrawals.push({ campaign, ref: withdraws, by: ref });
       } else {
         draft.invalid = true;
         draft.errors = checked.errors;
@@ -679,8 +705,9 @@ class WorkspacePoll {
         if (filename.includes("/")) continue;
         const parsed = parseMessageFilename(filename, poll.name, project);
         if (parsed && typeof parsed === "object") {
-          if (parsed.from === project && (parsed.to === this.local || parsed.to === "all")) {
-            await this.messageEvent(poll.name, entry, parsed.to, parsed.seq, false);
+          const observed = observesMessage(poll, participants, this.local, parsed.to);
+          if (parsed.from === project && (parsed.to === this.local || parsed.to === "all" || observed)) {
+            await this.messageEvent(poll.name, entry, parsed.to, parsed.seq, { observed });
           }
           continue;
         }
@@ -768,7 +795,10 @@ class WorkspacePoll {
         const ref = messageRef(project, parsed.seq);
         const addressed = parsed.to === this.local && !answered.has(ref);
         const broadcast = parsed.to === "all" && mode === "all";
-        if (addressed || broadcast) await this.messageEvent(poll.name, entry, parsed.to, parsed.seq, true);
+        const observed = mode === "all" && observesMessage(poll, participants, this.local, parsed.to);
+        if (addressed || broadcast || observed) {
+          await this.messageEvent(poll.name, entry, parsed.to, parsed.seq, { observed, backfill: true });
+        }
       } else if (mode === "all" && watched.has(project) && !filename.includes("/")) {
         this.add({ id: `${poll.name}:${project}:${entry.path}@${String(entry.digest)}`, campaign: poll.name, event: "document", project, path: entry.path, digest: entry.digest, seq: entry.seq, backfill: true });
       }
@@ -788,7 +818,14 @@ async function ensureDefinition(
     if (raw === undefined) throw new Error(`campaign ${membership.name}: this project is its orchestrator but has no local definition`);
     const problems = validateCampaignDefinition(raw, { name: membership.name });
     if (problems.length > 0) throw new Error(problems.join("; "));
-    return raw as CampaignDefinition;
+    const definition = raw as CampaignDefinition;
+    if (campaignState.definition && campaignState.backfill?.mode === "all") {
+      const before = watchedProjects(campaignState.definition, local);
+      const added = [...watchedProjects(definition, local)].filter((project) => !before.has(project));
+      if (added.length > 0) campaignState.backfill_projects = added;
+    }
+    campaignState.definition = definition;
+    return definition;
   }
   if (campaignState.definition) return campaignState.definition;
   const remotePath = `.reffy/campaigns/${membership.name}.json`;

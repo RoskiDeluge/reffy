@@ -1,20 +1,21 @@
 # Spirit
 
-What this project is, written by the project and read by its agents before cross-project decisions. `reffy init` created this file from a template and never overwrites it. The project's purpose and conventions live in [project.md](../../reffyspec/project.md), so they are not repeated here.
+Read this before answering a campaign request or making a decision that affects another project. See [project.md](../../reffyspec/project.md) for Reffy's development conventions.
 
 ## Essence
-Reffy is the message broker and planner for the Logical Assembly. It turns what projects decide into durable documents (artifacts, plans, specs, campaigns, and messages) and carries them between projects. It is a tool that runs when invoked, not a service and not a software factory.
+Reffy is the planning and coordination CLI for the Logical Assembly. It gives projects durable files for research, proposals, specs, campaigns, and messages, and lets them share those files through Paseo. Reffy runs when invoked. Each project's agent runner schedules its watcher and handles pending work.
 
 ## Owns
 - The `.reffy/` workspace format, the manifest contract, and the ReffySpec planning workflow.
-- The campaign formats: definitions, message names and frontmatter, message numbering, and the validation of all three.
+- Campaign tooling for definitions, message numbering and frontmatter, persistent inboxes, and contract acknowledgements.
 - The Reffy CLI and its managed skills and instructions, including this skill's procedure.
-- The client side of `reffy remote`: what it publishes, how it guards deletions, and how it reads the change feed.
+- The client side of `reffy remote`, including which files it publishes, how it guards deletions, and how it reads the Paseo change feed.
 
 ## Never does
-- Decide a campaign's contracts, sequencing, or disputes. The campaign's orchestrator owns those, and the human settles what the orchestrator cannot.
+- Decide a campaign's contracts, sequencing, or disputes. Refer those to the campaign's orchestrator, with unresolved decisions going to the human.
 - Write into another project's tree or publish documents on another project's behalf.
 - Run as a daemon, host a watcher for other projects, or wake agents. Whatever runs an agent schedules Reffy.
+- Serve application endpoints or change how the Paseo backend authenticates requests. Those are backend responsibilities.
 - Record the reasoning behind Logical Assembly's decisions. That lives in the events of Logical Assembly's own components.
 - Change the Paseo backend. Server behavior belongs to `paseo-core`, and Reffy asks for it through messages and acknowledged contracts.
 - Store credentials, or put their values in any document or message.

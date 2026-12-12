@@ -1,10 +1,17 @@
 {
   "version": 1,
   "created_at": "2026-03-19T23:54:59.641Z",
-  "updated_at": "2026-12-08T09:50:51.777Z",
+  "updated_at": "2026-12-12T04:52:00.791Z",
   "project_id": "reffy",
   "workspace_ids": [
     "nuveris-v1"
+  ],
+  "campaigns": [
+    {
+      "name": "reconstitution-phase-2",
+      "workspace_id": "nuveris-v1",
+      "orchestrator": "nuveris"
+    }
   ],
   "artifacts": [
     {
@@ -864,10 +871,11 @@
       "size_bytes": 18053,
       "tags": [],
       "created_at": "2026-12-07T18:28:05.067Z",
-      "updated_at": "2026-12-07T20:56:04.104Z",
+      "updated_at": "2026-12-12T04:52:00.791Z",
       "related_changes": [
         "add-campaign-watcher",
-        "add-spirit-skill"
+        "add-spirit-skill",
+        "add-orchestrator-message-observation"
       ],
       "derived_outputs": [
         ".reffy/reffyspec/changes/archive/2026-12-07-add-spirit-skill/proposal.md",
@@ -880,7 +888,11 @@
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/design.md",
         ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/specs/campaign-watch/spec.md",
-        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/specs/skills-directory/spec.md"
+        ".reffy/reffyspec/changes/archive/2026-12-07-add-campaign-watcher/specs/skills-directory/spec.md",
+        ".reffy/reffyspec/changes/archive/2026-12-12-add-orchestrator-message-observation/proposal.md",
+        ".reffy/reffyspec/changes/archive/2026-12-12-add-orchestrator-message-observation/tasks.md",
+        ".reffy/reffyspec/changes/archive/2026-12-12-add-orchestrator-message-observation/design.md",
+        ".reffy/reffyspec/changes/archive/2026-12-12-add-orchestrator-message-observation/specs/campaign-watch/spec.md"
       ]
     },
     {
@@ -989,6 +1001,59 @@
         ".reffy/reffyspec/changes/archive/2026-12-08-update-grant-and-endpoint-guidance/tasks.md",
         ".reffy/reffyspec/changes/archive/2026-12-08-update-grant-and-endpoint-guidance/specs/skills-directory/spec.md"
       ]
+    },
+    {
+      "id": "740ed3ab-b9c2-4d1a-b949-12f381cb1264",
+      "name": "reconstitution msg reffy to nuveris 012 objection to campaign cutover",
+      "filename": "reconstitution-msg-reffy-to-nuveris-012-objection-to-campaign-cutover.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 1909,
+      "tags": [],
+      "created_at": "2026-12-12T04:12:53.684Z",
+      "updated_at": "2026-12-12T04:12:53.684Z"
+    },
+    {
+      "id": "eab27ed9-7f26-4d74-b42a-7d7412ad8448",
+      "name": "reconstitution phase 2 msg reffy to nuveris 001 ready for phase 2",
+      "filename": "reconstitution-phase-2-msg-reffy-to-nuveris-001-ready-for-phase-2.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 571,
+      "tags": [],
+      "created_at": "2026-12-12T04:35:42.930Z",
+      "updated_at": "2026-12-12T04:35:46.151Z"
+    },
+    {
+      "id": "390aadf9-a3c5-47a0-9cac-89c04d79a427",
+      "name": "campaign orchestrator message visibility",
+      "filename": "campaign-orchestrator-message-visibility.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 778,
+      "tags": [],
+      "created_at": "2026-12-12T04:43:43.983Z",
+      "updated_at": "2026-12-12T04:52:00.791Z",
+      "related_changes": [
+        "add-orchestrator-message-observation"
+      ],
+      "derived_outputs": [
+        ".reffy/reffyspec/changes/archive/2026-12-12-add-orchestrator-message-observation/proposal.md",
+        ".reffy/reffyspec/changes/archive/2026-12-12-add-orchestrator-message-observation/tasks.md",
+        ".reffy/reffyspec/changes/archive/2026-12-12-add-orchestrator-message-observation/design.md",
+        ".reffy/reffyspec/changes/archive/2026-12-12-add-orchestrator-message-observation/specs/campaign-watch/spec.md"
+      ]
+    },
+    {
+      "id": "8fe0491d-8a0d-4b1c-a713-4cc52d55ebe4",
+      "name": "reconstitution phase 2 msg reffy to nuveris 002 orchestrator message observation plan",
+      "filename": "reconstitution-phase-2-msg-reffy-to-nuveris-002-orchestrator-message-observation-plan.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 990,
+      "tags": [],
+      "created_at": "2026-12-12T04:44:12.850Z",
+      "updated_at": "2026-12-12T04:44:16.728Z"
     }
   ]
 }
